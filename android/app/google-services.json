@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "652855023467",
+    "project_id": "staylive-mobile-app",
+    "storage_bucket": "staylive-mobile-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:652855023467:android:b52a397611d7a8308b9e2e",
+        "android_client_info": {
+          "package_name": "com.example.staylive_mobile_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "652855023467-s3b8v9ddgsmrjg2q78i1cq4emkk8i8ik.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.staylive_mobile_app",
+            "certificate_hash": "f3d19f9ca65691bd681166062644350bfa239d7c"
+          }
+        },
+        {
+          "client_id": "652855023467-43n0t2bffsa3qloe59at815auusmhtsk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAk77zxtNVy_8UmbJgcoclu7j3ab0TA0F8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "652855023467-43n0t2bffsa3qloe59at815auusmhtsk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
