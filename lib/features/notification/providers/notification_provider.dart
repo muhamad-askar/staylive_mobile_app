@@ -15,6 +15,7 @@ class NotificationProvider with ChangeNotifier {
   List<AppNotificationItem> get notifications =>
       List.unmodifiable(_notifications);
   bool get isLoading => _isLoading;
+  int get unreadCount => _notifications.where((n) => !n.isRead).length;
 
   /// Menyelaraskan state saat user login/logout tanpa memanggil `notifyListeners`
   /// di dalam fase build `ProxyProvider`.
@@ -53,6 +54,13 @@ class NotificationProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> markAllRead([int? userId]) async {
+    final targetUserId = userId ?? _currentUserId;
+    if (targetUserId == null) return;
+
+    await _userApi.markNotificationsRead(userId: targetUserId);
   }
 
   Future<Map<String, dynamic>> respondToRequest({

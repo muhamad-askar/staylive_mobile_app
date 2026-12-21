@@ -260,7 +260,14 @@ class FollowedFriendsCard extends StatelessWidget {
 }
 
 class AchievementCard extends StatelessWidget {
-  const AchievementCard({super.key});
+  final int totalActiveDays;
+  final int streakDays;
+
+  const AchievementCard({
+    super.key,
+    this.totalActiveDays = 0,
+    this.streakDays = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -306,24 +313,23 @@ class AchievementCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Row(
-            children: const [
+            children: [
               Expanded(
                 child: _StatBox(
-                  value: '24',
+                  value: '$totalActiveDays',
                   valueColor: AppColors.textDark,
                   label: 'Total Hari\nAktif',
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: _StatBox(
-                  value: '6 Hari',
+                  value: '$streakDays Hari',
                   valueColor: AppColors.primaryBlue,
                   label: 'Streak Aktif',
                   showWatermarkIcon: true,
                 ),
               ),
-              SizedBox(width: 10),
             ],
           ),
         ],

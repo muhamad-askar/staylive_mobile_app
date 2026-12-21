@@ -3,9 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/features/friends/providers/friends_provider.dart';
 import 'package:staylive_mobile_app/features/notification/models/app_notification_item.dart';
 import 'package:staylive_mobile_app/features/notification/providers/notification_provider.dart';
 import 'package:staylive_mobile_app/features/notification/widgets/notification_card.dart';
+import 'package:staylive_mobile_app/features/sharing/sharing_group_store.dart';
+import 'package:staylive_mobile_app/features/sharing/sharing_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -26,7 +29,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _fetchNotificationsFromApi() async {
     final userId = context.read<AuthProvider>().user?.id;
-    await context.read<NotificationProvider>().fetchNotifications(userId);
+    final provider = context.read<NotificationProvider>();
+    await provider.fetchNotifications(userId);
+    if (userId != null) {
+      await provider.markAllRead(userId);
+    }
   }
 
   Future<void> _handleAction(
@@ -43,6 +50,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (!mounted) return;
 
     if (res['success'] == true) {
+      if (actionLabel == 'Diterima' && userId != null) {
+        context.read<FriendsProvider>().fetchFriends(userId);
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -62,6 +73,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           backgroundColor: AppColors.dangerRed,
           behavior: SnackBarBehavior.floating,
         ),
+      );
+    }
+  }
+
+  void _openNotificationTarget(AppNotificationItem item) {
+    if ((item.type == NotificationType.groupInvite ||
+            item.type == NotificationType.habitReminder) &&
+        item.groupId != null) {
+      context.read<SharingGroupStore>().pendingSelectedGroupId = item.groupId
+          .toString();
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SharingScreen()),
       );
     }
   }
@@ -116,11 +140,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                 itemCount: notifications.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 14),
-                itemBuilder: (context, index) => NotificationCard(
-                  item: notifications[index],
-                  onAction: (label) =>
-                      _handleAction(notifications[index], label),
-                ),
+                itemBuilder: (context, index) {
+                  final item = notifications[index];
+                  return InkWell(
+                    onTap: () => _openNotificationTarget(item),
+                    borderRadius: BorderRadius.circular(20),
+                    child: NotificationCard(
+                      item: item,
+                      onAction: (label) => _handleAction(item, label),
+                    ),
+                  );
+                },
               ),
       ),
     );

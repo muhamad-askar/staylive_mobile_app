@@ -7,6 +7,7 @@ import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/features/friends/friendlist_screen.dart';
 import 'package:staylive_mobile_app/features/friends/providers/friends_provider.dart';
+import 'package:staylive_mobile_app/features/habit/providers/habit_provider.dart';
 import 'package:staylive_mobile_app/features/profile/widgets/profile_cards.dart';
 import 'package:staylive_mobile_app/features/profile/widgets/profile_dialogs.dart';
 
@@ -23,7 +24,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _fetchFollowedFriends();
+      _fetchProfileData();
     });
   }
 
@@ -37,6 +38,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _fetchProfileData() async {
+    final userId = context.read<AuthProvider>().user?.id;
+    if (userId == null) return;
+    await Future.wait([
+      context.read<FriendsProvider>().fetchFriends(userId),
+      context.read<HabitProvider>().fetchUserStats(userId),
+    ]);
   }
 
   Future<void> _fetchFollowedFriends() async {
@@ -150,6 +160,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
     final friendsProvider = context.watch<FriendsProvider>();
+    final habitProvider = context.watch<HabitProvider>();
     final userName = user?.name ?? 'Pengguna StayLive';
     final userId = user?.publicUserCode ?? '#SL-000000';
     final avatarUrl = user?.avatarUrl;
@@ -191,7 +202,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               },
             ),
             const SizedBox(height: 16),
-            const AchievementCard(),
+            AchievementCard(
+              totalActiveDays: habitProvider.totalActiveDays,
+              streakDays: habitProvider.streakDays,
+            ),
             const SizedBox(height: 16),
             EditableFieldCard(
               icon: Icons.person_outline_rounded,

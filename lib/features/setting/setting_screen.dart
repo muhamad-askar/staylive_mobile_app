@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
+import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/features/setting/providers/settings_provider.dart';
 import 'package:staylive_mobile_app/features/setting/widgets/settings_dialogs.dart';
 import 'package:staylive_mobile_app/features/setting/widgets/settings_section_card.dart';
@@ -16,6 +17,18 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool isPrivacyExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userId = context.read<AuthProvider>().user?.id;
+      if (userId != null) {
+        context.read<SettingsProvider>().fetchSettings(userId);
+      }
+    });
+  }
 
   Future<void> _selectDndSchedule(SettingsProvider settings) async {
     final picked = await showDndScheduleDialog(
