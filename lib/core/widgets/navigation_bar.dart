@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/features/habit/habit_screen.dart';
-import 'package:staylive_mobile_app/features/healthy_food/healthy_food_screen.dart';
 import 'package:staylive_mobile_app/features/sharing/sharing_screen.dart';
 import 'package:staylive_mobile_app/features/setting/setting_screen.dart';
 
@@ -30,12 +29,6 @@ class CustomBottomNavBar extends StatelessWidget {
       inactiveIcon: Icons.local_fire_department_outlined,
       label: 'Habit',
       screen: HabitTrackerScreen(),
-    ),
-    _NavMenu(
-      activeIcon: Icons.storefront_rounded,
-      inactiveIcon: Icons.storefront_outlined,
-      label: 'Local Food',
-      screen: LocalFoodScreen(),
     ),
     _NavMenu(
       activeIcon: Icons.groups_rounded,

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
+import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
+import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 
-import 'package:staylive_mobile_app/providers/auth_provider.dart';
-import 'package:staylive_mobile_app/services/user_api_service.dart';
+import 'package:staylive_mobile_app/features/auth/auth_provider.dart';
+import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 
 class GroupMember {
   final String name;
@@ -42,63 +44,22 @@ class SharedHabit {
   });
 }
 
-class SharingScreen extends StatefulWidget {
-  const SharingScreen({super.key});
+class SharingGroup {
+  final String id;
+  final String name;
+  final int streakDays;
+  final int totalMembers;
+  final List<GroupMember> members;
+  final List<SharedHabit> habits;
 
-  @override
-  State<SharingScreen> createState() => _SharingScreenState();
-}
-
-class _SharingScreenState extends State<SharingScreen> {
-  final TextEditingController _idController = TextEditingController();
-  int navIndex = 2; // Aktif di tab Sharing
-  int streakDays = 6;
-  int totalMembers = 4;
-
-  final List<GroupMember> members = [
-    const GroupMember(
-      name: 'Nadia Putri',
-      handle: '@nadiaputri',
-      avatarUrl: null,
-      completedTasks: 2,
-      totalTasks: 3,
-    ),
-    const GroupMember(
-      name: 'Arif Wibowo',
-      handle: '@arif_w',
-      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80',
-      completedTasks: 3,
-      totalTasks: 3,
-    ),
-    const GroupMember(
-      name: 'Siti Rahma',
-      handle: '@sitirahma',
-      avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80',
-      completedTasks: 1,
-      totalTasks: 3,
-    ),
-  ];
-
-  final List<SharedHabit> sharedHabits = [
-    const SharedHabit(
-      id: '1',
-      title: 'Minum Air Putih',
-      timeRange: '12:30 - 12:35 WIB',
-      isHighlighted: true,
-    ),
-    const SharedHabit(
-      id: '2',
-      title: 'Jalan Sore',
-      timeRange: '15:30 - 16:00 WIB',
-    ),
-    const SharedHabit(
-      id: '3',
-      title: 'Jalan Pagi',
-      timeRange: '07:00 - 07:15 WIB',
-      isCompletedAll: true,
-      badgeText: '100% Tercapai',
-    ),
-  ];
+  const SharingGroup({
+    required this.id,
+    required this.name,
+    required this.streakDays,
+    required this.totalMembers,
+    required this.members,
+    required this.habits,
+  });
 
   double get overallProgress {
     final totalDone = members.fold<int>(0, (sum, m) => sum + m.completedTasks);
@@ -108,8 +69,85 @@ class _SharingScreenState extends State<SharingScreen> {
   }
 
   int get overallPercent => (overallProgress * 100).round();
+}
 
-  // Integrasi Kirim Permintaan Pertemanan via ID (Alur 1)
+class SharingScreen extends StatefulWidget {
+  const SharingScreen({super.key});
+
+  @override
+  State<SharingScreen> createState() => _SharingScreenState();
+}
+
+class _SharingScreenState extends State<SharingScreen> {
+  final TextEditingController _idController = TextEditingController();
+  String? _selectedGroupId;
+
+  final List<SharingGroup> _groups = [
+    SharingGroup(
+      id: 'besok-aja',
+      name: 'BesokAja',
+      streakDays: 6,
+      totalMembers: 4,
+      members: const [
+        GroupMember(
+          name: 'Nadia Putri',
+          handle: '@nadiaputri',
+          avatarUrl: null,
+          completedTasks: 2,
+          totalTasks: 3,
+        ),
+        GroupMember(
+          name: 'Arif Wibowo',
+          handle: '@arif_w',
+          avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80',
+          completedTasks: 3,
+          totalTasks: 3,
+        ),
+        GroupMember(
+          name: 'Siti Rahma',
+          handle: '@sitirahma',
+          avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80',
+          completedTasks: 1,
+          totalTasks: 3,
+        ),
+      ],
+      habits: [
+        const SharedHabit(
+          id: '1',
+          title: 'Minum Air Putih',
+          timeRange: '12:30 - 12:35 WIB',
+          isHighlighted: true,
+        ),
+        const SharedHabit(
+          id: '2',
+          title: 'Jalan Sore',
+          timeRange: '15:30 - 16:00 WIB',
+        ),
+        const SharedHabit(
+          id: '3',
+          title: 'Jalan Pagi',
+          timeRange: '07:00 - 07:15 WIB',
+          isCompletedAll: true,
+          badgeText: '100% Tercapai',
+        ),
+      ],
+    ),
+  ];
+
+  SharingGroup? get _selectedGroup {
+    if (_selectedGroupId == null) return null;
+    for (final g in _groups) {
+      if (g.id == _selectedGroupId) return g;
+    }
+    return null;
+  }
+
+  @override
+  void dispose() {
+    _idController.dispose();
+    super.dispose();
+  }
+
   Future<void> _sendFriendRequest() async {
     final idText = _idController.text.trim();
     if (idText.isEmpty) return;
@@ -145,7 +183,6 @@ class _SharingScreenState extends State<SharingScreen> {
       return;
     }
 
-    // Fallback UI standar jika belum login
     final formattedHandle = idText.startsWith('@') ? idText : '@$idText';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -157,11 +194,11 @@ class _SharingScreenState extends State<SharingScreen> {
     _idController.clear();
   }
 
-  void _sendReminder(SharedHabit habit) {
+  void _sendReminder(SharingGroup group, SharedHabit habit) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Notifikasi pengingat "${habit.title}" dikirim ke anggota BesokAja',
+          'Notifikasi pengingat "${habit.title}" dikirim ke anggota ${group.name}',
         ),
         backgroundColor: AppColors.primaryBlue,
         behavior: SnackBarBehavior.floating,
@@ -169,7 +206,7 @@ class _SharingScreenState extends State<SharingScreen> {
     );
   }
 
-  Future<void> _showProposeHabitDialog() async {
+  Future<void> _showProposeHabitDialog(SharingGroup group) async {
     final titleCtrl = TextEditingController();
     final timeCtrl = TextEditingController(text: '19:00 - 19:15 WIB');
 
@@ -221,7 +258,7 @@ class _SharingScreenState extends State<SharingScreen> {
             onPressed: () {
               if (titleCtrl.text.trim().isEmpty) return;
               setState(() {
-                sharedHabits.insert(
+                group.habits.insert(
                   0,
                   SharedHabit(
                     id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -241,6 +278,8 @@ class _SharingScreenState extends State<SharingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final activeGroup = _selectedGroup;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: const CustomAppBar(),
@@ -249,113 +288,31 @@ class _SharingScreenState extends State<SharingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Kartu Kirim Permintaan via ID (UI Persis Aslinya)
             _buildInviteCard(),
             const SizedBox(height: 20),
-
-            // Header Grup BesokAja
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.groups_outlined,
-                      color: AppColors.primaryBlue,
-                      size: 24,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'BesokAja',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
-                      ),
-                    ),
-                  ],
+            if (activeGroup == null) ...[
+              const Text(
+                'Grup',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.softBlueBg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    '$streakDays Hari Streak',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryBlue,
-                    ),
-                  ),
+              ),
+              const SizedBox(height: 12),
+              ..._groups.map(
+                (group) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildGroupListTile(group),
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Kartu Progres Grup
-            _buildGroupSummaryCard(),
-            const SizedBox(height: 20),
-
-            // Header Section Kebiasaan Bersama
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Kebiasaan Bersama',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
-                  ),
-                ),
-                InkWell(
-                  onTap: _showProposeHabitDialog,
-                  borderRadius: BorderRadius.circular(10),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.add_rounded,
-                          size: 18,
-                          color: AppColors.primaryBlue,
-                        ),
-                        SizedBox(width: 2),
-                        Text(
-                          'Ajukan Baru',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryBlue,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Daftar Kebiasaan Bersama
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: sharedHabits.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return _buildSharedHabitCard(sharedHabits[index]);
-              },
-            ),
+              ),
+            ] else ...[
+              _buildGroupDetail(activeGroup),
+            ],
           ],
         ),
       ),
-      bottomNavigationBar: const CustomBottomNavBar(currentIndex: 2),
+      bottomNavigationBar: const CustomBottomNavBar(currentIndex: 1),
     );
   }
 
@@ -416,7 +373,173 @@ class _SharingScreenState extends State<SharingScreen> {
     );
   }
 
-  Widget _buildGroupSummaryCard() {
+  Widget _buildGroupListTile(SharingGroup group) {
+    return InkWell(
+      onTap: () => setState(() => _selectedGroupId = group.id),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: AppColors.softBlueBg,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.groups_outlined,
+                color: AppColors.primaryBlue,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    group.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  Text(
+                    '${group.totalMembers} anggota',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.softBlueBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.local_fire_department_rounded,
+                    color: AppColors.primaryBlue,
+                    size: 15,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    '${group.streakDays} Hari',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupDetail(SharingGroup group) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              onPressed: () => setState(() => _selectedGroupId = null),
+              icon: const Icon(Icons.arrow_back_rounded),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.groups_outlined,
+              color: AppColors.primaryBlue,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              group.name,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDark,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _buildGroupSummaryCard(group),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Kebiasaan Bersama',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDark,
+              ),
+            ),
+            InkWell(
+              onTap: () => _showProposeHabitDialog(group),
+              borderRadius: BorderRadius.circular(10),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.add_rounded,
+                      size: 18,
+                      color: AppColors.primaryBlue,
+                    ),
+                    SizedBox(width: 2),
+                    Text(
+                      'Ajukan Baru',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: group.habits.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            return _buildSharedHabitCard(group, group.habits[index]);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGroupSummaryCard(SharingGroup group) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -456,7 +579,7 @@ class _SharingScreenState extends State<SharingScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '$streakDays Hari',
+                      '${group.streakDays} Hari',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -481,7 +604,7 @@ class _SharingScreenState extends State<SharingScreen> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Anggota ($totalMembers)',
+                    'Anggota (${group.totalMembers})',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -491,7 +614,7 @@ class _SharingScreenState extends State<SharingScreen> {
                 ],
               ),
               Text(
-                '$overallPercent% Selesai Hari Ini',
+                '${group.overallPercent}% Selesai Hari Ini',
                 style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -504,15 +627,14 @@ class _SharingScreenState extends State<SharingScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
-              value: overallProgress,
+              value: group.overallProgress,
               minHeight: 8,
               backgroundColor: const Color(0xFFE2E8F0),
               color: AppColors.primaryBlue,
             ),
           ),
           const SizedBox(height: 16),
-
-          ...members.map((member) {
+          ...group.members.map((member) {
             final isPerfect = member.completedTasks == member.totalTasks;
             final isMid = member.completedTasks > 0 && !isPerfect;
 
@@ -587,7 +709,7 @@ class _SharingScreenState extends State<SharingScreen> {
     );
   }
 
-  Widget _buildSharedHabitCard(SharedHabit habit) {
+  Widget _buildSharedHabitCard(SharingGroup group, SharedHabit habit) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -668,7 +790,7 @@ class _SharingScreenState extends State<SharingScreen> {
               width: double.infinity,
               height: 44,
               child: ElevatedButton.icon(
-                onPressed: () => _sendReminder(habit),
+                onPressed: () => _sendReminder(group, habit),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFE2E8F0),
                   foregroundColor: const Color(0xFF475569),

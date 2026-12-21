@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
+import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
+import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
 
 class FoodPlace {
   final String id;
@@ -10,7 +14,7 @@ class FoodPlace {
   final String imageUrl;
   final bool isRecommended;
   bool isSaved;
-  final Offset mapPosition; // Posisi relatif (0.0 - 1.0) di canvas peta
+  final LatLng locationCoords;
 
   FoodPlace({
     required this.id,
@@ -21,7 +25,7 @@ class FoodPlace {
     required this.imageUrl,
     this.isRecommended = false,
     this.isSaved = false,
-    required this.mapPosition,
+    required this.locationCoords,
   });
 }
 
@@ -34,9 +38,14 @@ class LocalFoodScreen extends StatefulWidget {
 
 class _LocalFoodScreenState extends State<LocalFoodScreen> {
   final TextEditingController _searchController = TextEditingController();
-  int selectedFilterIndex = 0; // 0: Semua (24), 1: Rekomendasi, 2: Tersimpan
-  int navIndex = 1; // Aktif di tab Local Food
+  final MapController _mapController = MapController();
+
+  int selectedFilterIndex = 0; // 0: Semua, 1: Rekomendasi, 2: Tersimpan
   String searchQuery = '';
+  bool _isPickingPin = false;
+  LatLng? _pickedCoords;
+
+  static const LatLng _initialCenter = LatLng(-6.2805, 106.8050);
 
   final List<FoodPlace> places = [
     FoodPlace(
@@ -48,7 +57,7 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
       imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&q=80',
       isRecommended: true,
       isSaved: false,
-      mapPosition: const Offset(0.68, 0.56),
+      locationCoords: const LatLng(-6.2785, 106.8076),
     ),
     FoodPlace(
       id: '2',
@@ -59,9 +68,16 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
       imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80',
       isRecommended: false,
       isSaved: true,
-      mapPosition: const Offset(0.18, 0.42),
+      locationCoords: const LatLng(-6.2830, 106.8015),
     ),
   ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _mapController.dispose();
+    super.dispose();
+  }
 
   List<FoodPlace> get filteredPlaces {
     return places.where((place) {
@@ -70,7 +86,6 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
           place.location.toLowerCase().contains(searchQuery.toLowerCase());
 
       if (!matchesSearch) return false;
-
       if (selectedFilterIndex == 1) return place.isRecommended;
       if (selectedFilterIndex == 2) return place.isSaved;
       return true;
@@ -84,6 +99,7 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
   }
 
   void _showRouteSnackbar(FoodPlace place) {
+    _mapController.move(place.locationCoords, 16);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Membuka rute menuju ${place.name} (${place.location})'),
@@ -93,13 +109,16 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
     );
   }
 
-  Future<void> _showAddPinDialog() async {
+  Future<void> _showAddPinDialog({required LatLng coords}) async {
     final nameCtrl = TextEditingController();
-    final locCtrl = TextEditingController();
+    final locCtrl = TextEditingController(
+      text:
+          '${coords.latitude.toStringAsFixed(5)}, ${coords.longitude.toStringAsFixed(5)}',
+    );
     final hoursCtrl = TextEditingController(text: 'Buka sd 21:00');
     final priceCtrl = TextEditingController(text: 'Rp 20rb - Rp 40rb');
 
-    await showDialog(
+    final added = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
@@ -154,7 +173,7 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Batal'),
           ),
           ElevatedButton(
@@ -177,22 +196,38 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
                     imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80',
                     isRecommended: true,
                     isSaved: true,
-                    mapPosition: const Offset(0.55, 0.32),
+                    locationCoords: coords,
                   ),
                 );
+                _pickedCoords = null;
               });
-              Navigator.pop(ctx);
+              Navigator.pop(ctx, true);
             },
             child: const Text('Simpan Pin'),
           ),
         ],
       ),
     );
+
+    nameCtrl.dispose();
+    locCtrl.dispose();
+    hoursCtrl.dispose();
+    priceCtrl.dispose();
+
+    if (added == true && mounted) {
+      _mapController.move(coords, 16);
+    } else if (mounted) {
+      setState(() => _pickedCoords = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final filterLabels = ['Semua (24)', 'Rekomendasi', 'Tersimpan'];
+    final filterLabels = [
+      'Semua (${places.length})',
+      'Rekomendasi',
+      'Tersimpan',
+    ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -202,7 +237,6 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Search Bar
             Container(
               height: 48,
               decoration: BoxDecoration(
@@ -228,8 +262,6 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
               ),
             ),
             const SizedBox(height: 12),
-
-            // Filter Chips
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -264,11 +296,8 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
               ),
             ),
             const SizedBox(height: 14),
-
-            // Map Container
             _buildMapCard(),
             const SizedBox(height: 20),
-
             const Text(
               'Daftar Pilihan',
               style: TextStyle(
@@ -278,8 +307,6 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
               ),
             ),
             const SizedBox(height: 12),
-
-            // List Tempat Makanan
             if (filteredPlaces.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
@@ -305,6 +332,37 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
   }
 
   Widget _buildMapCard() {
+    final markers = <Marker>[
+      ...filteredPlaces.map(
+        (place) => Marker(
+          point: place.locationCoords,
+          width: 44,
+          height: 44,
+          child: GestureDetector(
+            onTap: () => _showRouteSnackbar(place),
+            child: Icon(
+              place.isSaved
+                  ? Icons.bookmark_rounded
+                  : Icons.location_on_rounded,
+              color: AppColors.primaryBlue,
+              size: 36,
+            ),
+          ),
+        ),
+      ),
+      if (_pickedCoords != null)
+        Marker(
+          point: _pickedCoords!,
+          width: 44,
+          height: 44,
+          child: const Icon(
+            Icons.add_location_alt_rounded,
+            color: Colors.red,
+            size: 38,
+          ),
+        ),
+    ];
+
     return Container(
       height: 260,
       width: double.infinity,
@@ -322,196 +380,125 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return Stack(
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _initialCenter,
+                initialZoom: 15,
+                onTap: (tapPosition, point) {
+                  if (!_isPickingPin) return;
+                  setState(() {
+                    _pickedCoords = point;
+                    _isPickingPin = false;
+                  });
+                  _showAddPinDialog(coords: point);
+                },
+              ),
               children: [
-                // Background ilustrasi jalan & blok peta
-                CustomPaint(
-                  size: Size(constraints.maxWidth, constraints.maxHeight),
-                  painter: _MapBackgroundPainter(),
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.staylive.mobile_app',
                 ),
-
-                // Pin Depot Sayur (kiri)
-                Positioned(
-                  left: 16,
-                  top: 86,
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.star_rounded,
-                              size: 14,
-                              color: AppColors.primaryBlue,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Depot Sayur',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFCBD5E1).withValues(alpha: 0.7),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.storefront_rounded,
-                          size: 18,
-                          color: Color(0xFF334155),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Titik Lokasi Pengguna (tengah)
-                Positioned(
-                  left: constraints.maxWidth * 0.43,
-                  top: constraints.maxHeight * 0.58,
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryBlue.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryBlue,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Pin Bookmark Tersimpan (kanan)
-                Positioned(
-                  left: constraints.maxWidth * 0.68,
-                  top: constraints.maxHeight * 0.52,
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 6,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.bookmark_rounded,
-                      size: 16,
-                      color: AppColors.primaryBlue,
-                    ),
-                  ),
-                ),
-
-                // Tombol Lokasi Saat Ini (kiri bawah)
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Memusatkan peta ke lokasi saat ini'),
-                          duration: Duration(seconds: 1),
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.textDark,
-                      elevation: 2,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    icon: const Icon(
-                      Icons.my_location_rounded,
-                      size: 16,
-                      color: AppColors.primaryBlue,
-                    ),
-                    label: const Text(
-                      'Lokasi Saat Ini',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Tombol Tambah Pin (kanan bawah)
-                Positioned(
-                  right: 12,
-                  bottom: 12,
-                  child: ElevatedButton.icon(
-                    onPressed: _showAddPinDialog,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryBlue,
-                      foregroundColor: Colors.white,
-                      elevation: 2,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    icon: const Icon(Icons.add_location_alt_outlined, size: 16),
-                    label: const Text(
-                      'Tambah Pin',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                MarkerLayer(markers: markers),
+                SimpleAttributionLayer(
+                  builder: (context) =>
+                      const Text('OpenStreetMap contributors'),
                 ),
               ],
-            );
-          },
+            ),
+            if (_isPickingPin)
+              Positioned(
+                top: 10,
+                left: 12,
+                right: 12,
+                child: Material(
+                  color: Colors.black87,
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Text(
+                      'Tap di peta untuk menentukan titik pin',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 12,
+              bottom: 12,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  _mapController.move(_initialCenter, 15);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Memusatkan peta ke lokasi awal'),
+                      duration: Duration(seconds: 1),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppColors.textDark,
+                  elevation: 2,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.my_location_rounded,
+                  size: 16,
+                  color: AppColors.primaryBlue,
+                ),
+                label: const Text(
+                  'Lokasi Saat Ini',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 12,
+              bottom: 12,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  setState(() => _isPickingPin = !_isPickingPin);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _isPickingPin
+                      ? Colors.red
+                      : AppColors.primaryBlue,
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                icon: Icon(
+                  _isPickingPin
+                      ? Icons.close_rounded
+                      : Icons.add_location_alt_outlined,
+                  size: 16,
+                ),
+                label: Text(
+                  _isPickingPin ? 'Batal Pilih' : 'Tambah Pin',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -528,7 +515,6 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Badge status atas (Rekomendasi / Tersimpan)
           if (place.isRecommended)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -572,10 +558,7 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
                 ),
               ),
             ),
-
           const SizedBox(height: 10),
-
-          // Foto + Info Detail
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -658,10 +641,7 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 14),
-
-          // Tombol Rute & Simpan / Tersimpan
           Row(
             children: [
               Expanded(
@@ -726,80 +706,4 @@ class _LocalFoodScreenState extends State<LocalFoodScreen> {
       ),
     );
   }
-}
-
-class _MapBackgroundPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final roadPaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 10
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final waterPaint = Paint()
-      ..color = const Color(0xFFDBEAFE)
-      ..style = PaintingStyle.fill;
-
-    // Area air / taman biru muda
-    final waterPath = Path()
-      ..moveTo(0, size.height * 0.25)
-      ..quadraticBezierTo(
-        size.width * 0.45,
-        size.height * 0.45,
-        size.width,
-        size.height * 0.35,
-      )
-      ..lineTo(size.width, size.height * 0.52)
-      ..quadraticBezierTo(
-        size.width * 0.45,
-        size.height * 0.62,
-        0,
-        size.height * 0.38,
-      )
-      ..close();
-    canvas.drawPath(waterPath, waterPaint);
-
-    // Jalan vertikal & horizontal
-    canvas.drawLine(
-      Offset(size.width * 0.22, 0),
-      Offset(size.width * 0.22, size.height),
-      roadPaint,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.45, 0),
-      Offset(size.width * 0.45, size.height),
-      roadPaint,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.72, 0),
-      Offset(size.width * 0.72, size.height),
-      roadPaint,
-    );
-
-    canvas.drawLine(
-      Offset(0, size.height * 0.35),
-      Offset(size.width, size.height * 0.35),
-      roadPaint,
-    );
-    canvas.drawLine(
-      Offset(0, size.height * 0.75),
-      Offset(size.width, size.height * 0.75),
-      roadPaint,
-    );
-
-    // Jalan diagonal utama
-    final diagonalPaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 14
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(0, size.height * 0.92),
-      Offset(size.width * 0.95, size.height * 0.08),
-      diagonalPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
