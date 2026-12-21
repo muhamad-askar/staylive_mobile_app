@@ -1,70 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:staylive_mobile_app/features/sharing/models/sharing_models.dart';
 
-class GroupMember {
-  final String id;
-  final String name;
-  final String handle;
-  final String? avatarUrl;
-  final int completedTasks;
-  final int totalTasks;
-
-  const GroupMember({
-    required this.id,
-    required this.name,
-    required this.handle,
-    this.avatarUrl,
-    required this.completedTasks,
-    required this.totalTasks,
-  });
-
-  int get percent =>
-      totalTasks == 0 ? 0 : ((completedTasks / totalTasks) * 100).round();
-}
-
-class SharedHabit {
-  final String id;
-  final String title;
-  final String timeRange;
-  final bool isHighlighted;
-  final bool isCompletedAll;
-  final String? badgeText;
-
-  const SharedHabit({
-    required this.id,
-    required this.title,
-    required this.timeRange,
-    this.isHighlighted = false,
-    this.isCompletedAll = false,
-    this.badgeText,
-  });
-}
-
-class SharingGroup {
-  final String id;
-  final String name;
-  final int streakDays;
-  final int totalMembers;
-  final List<GroupMember> members;
-  final List<SharedHabit> habits;
-
-  SharingGroup({
-    required this.id,
-    required this.name,
-    required this.streakDays,
-    required this.totalMembers,
-    required this.members,
-    required this.habits,
-  });
-
-  double get overallProgress {
-    final totalDone = members.fold<int>(0, (sum, m) => sum + m.completedTasks);
-    final totalAll = members.fold<int>(0, (sum, m) => sum + m.totalTasks);
-    if (totalAll == 0) return 0;
-    return totalDone / totalAll;
-  }
-
-  int get overallPercent => (overallProgress * 100).round();
-}
+export 'models/sharing_models.dart';
 
 class SharingGroupStore extends ChangeNotifier {
   SharingGroupStore._();
@@ -164,14 +101,9 @@ class SharingGroupStore extends ChangeNotifier {
     );
     if (alreadyIn) return false;
 
-    group.members.add(member);
-    _groups[idx] = SharingGroup(
-      id: group.id,
-      name: group.name,
-      streakDays: group.streakDays,
+    _groups[idx] = group.copyWith(
       totalMembers: group.totalMembers + 1,
-      members: group.members,
-      habits: group.habits,
+      members: [...group.members, member],
     );
     notifyListeners();
     return true;
@@ -180,7 +112,8 @@ class SharingGroupStore extends ChangeNotifier {
   void addHabit(String groupId, SharedHabit habit) {
     final idx = _groups.indexWhere((g) => g.id == groupId);
     if (idx == -1) return;
-    _groups[idx].habits.insert(0, habit);
+    final group = _groups[idx];
+    _groups[idx] = group.copyWith(habits: [habit, ...group.habits]);
     notifyListeners();
   }
 }
