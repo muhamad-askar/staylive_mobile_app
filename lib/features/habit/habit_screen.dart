@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
+import 'package:staylive_mobile_app/core/services/habit_service.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
+import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 
-import '../../core/services/habit_service.dart';
 import 'widgets/widgets.dart';
 
 class HabitTrackerScreen extends StatefulWidget {
@@ -31,30 +31,9 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
     });
   }
 
-  String get _formattedSelectedDate =>
-      DateFormat('yyyy-MM-dd').format(_selectedDay);
-
-  bool get _isPastDate {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final selected = DateTime(
-      _selectedDay.year,
-      _selectedDay.month,
-      _selectedDay.day,
-    );
-    return selected.isBefore(today);
-  }
-
-  bool get _isFutureDate {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final selected = DateTime(
-      _selectedDay.year,
-      _selectedDay.month,
-      _selectedDay.day,
-    );
-    return selected.isAfter(today);
-  }
+  String get _formattedSelectedDate => HabitItem.formatYmd(_selectedDay);
+  bool get _isPastDate => HabitItem.isPast(_selectedDay);
+  bool get _isFutureDate => HabitItem.isFuture(_selectedDay);
 
   int get completedCount =>
       _habits.where((h) => h.status == HabitStatus.tercapai).length;
@@ -76,54 +55,49 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
   }
 
   Future<void> _fetchHabits() async {
-    final user = context.read<AuthProvider>().user;
-    if (user?.id == null) return;
+    final userId = context.read<AuthProvider>().user?.id;
+    if (userId == null) return;
 
     setState(() => _isLoading = true);
     try {
       final rawData = await HabitService.getHabits(
-        userId: user!.id!,
+        userId: userId,
         selectedDate: _formattedSelectedDate,
       );
       if (!mounted) return;
       setState(() {
-        _habits = rawData.map((item) => HabitItem.fromJson(item)).toList();
+        _habits = rawData.map(HabitItem.fromJson).toList();
       });
     } catch (e) {
-      _showSnack('Gagal memuat habit: ${e.toString()}');
+      _showSnack('Gagal memuat habit: $e');
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _toggleHabitStatus(HabitItem item) async {
     if (_isPastDate || _isFutureDate) return;
 
-    final user = context.read<AuthProvider>().user;
-    if (user?.id == null) return;
-
+    final userId = context.read<AuthProvider>().user?.id;
     final habitId = int.tryParse(item.id);
-    if (habitId == null) return;
+    if (userId == null || habitId == null) return;
 
     final isCurrentlyDone = item.status == HabitStatus.tercapai;
 
     try {
       final bool success;
       if (!isCurrentlyDone) {
-        final now = DateTime.now();
-        final timeStr = DateFormat('HH:mm:ss').format(now);
+        final timeStr = DateFormat('HH:mm:ss').format(DateTime.now());
         success = await HabitService.checkinTercapai(
           habitId: habitId,
-          userId: user!.id!,
+          userId: userId,
           logDate: _formattedSelectedDate,
           completedAt: timeStr,
         );
       } else {
         success = await HabitService.checkinBatal(
           habitId: habitId,
-          userId: user!.id!,
+          userId: userId,
           logDate: _formattedSelectedDate,
         );
       }
