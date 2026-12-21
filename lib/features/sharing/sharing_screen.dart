@@ -24,10 +24,11 @@ class _SharingScreenState extends State<SharingScreen> {
   @override
   void initState() {
     super.initState();
-    final pendingId = SharingGroupStore.instance.pendingSelectedGroupId;
+    final pendingId = context
+        .read<SharingGroupStore>()
+        .consumePendingSelectedGroupId();
     if (pendingId != null) {
       _selectedGroupId = pendingId;
-      SharingGroupStore.instance.pendingSelectedGroupId = null;
     }
   }
 
@@ -85,56 +86,49 @@ class _SharingScreenState extends State<SharingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: SharingGroupStore.instance,
-      builder: (context, _) {
-        final groups = SharingGroupStore.instance.groups;
-        final activeGroup = SharingGroupStore.instance.findById(
-          _selectedGroupId,
-        );
+    final sharingStore = context.watch<SharingGroupStore>();
+    final groups = sharingStore.groups;
+    final activeGroup = sharingStore.findById(_selectedGroupId);
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
-          appBar: const CustomAppBar(),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InviteFriendCard(
-                  controller: _idController,
-                  onSubmit: _sendFriendRequest,
-                ),
-                const SizedBox(height: 20),
-                if (activeGroup == null) ...[
-                  const Text(
-                    'Grup',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ...groups.map(
-                    (group) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: GroupListTile(
-                        group: group,
-                        onTap: () =>
-                            setState(() => _selectedGroupId = group.id),
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  _buildGroupDetail(activeGroup),
-                ],
-              ],
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: const CustomAppBar(),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InviteFriendCard(
+              controller: _idController,
+              onSubmit: _sendFriendRequest,
             ),
-          ),
-          bottomNavigationBar: const CustomBottomNavBar(currentIndex: 1),
-        );
-      },
+            const SizedBox(height: 20),
+            if (activeGroup == null) ...[
+              const Text(
+                'Grup',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...groups.map(
+                (group) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GroupListTile(
+                    group: group,
+                    onTap: () => setState(() => _selectedGroupId = group.id),
+                  ),
+                ),
+              ),
+            ] else ...[
+              _buildGroupDetail(activeGroup),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: const CustomBottomNavBar(currentIndex: 1),
     );
   }
 

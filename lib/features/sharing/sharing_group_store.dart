@@ -5,20 +5,24 @@ import 'package:staylive_mobile_app/features/sharing/models/sharing_models.dart'
 export 'models/sharing_models.dart';
 
 class SharingGroupStore extends ChangeNotifier {
-  SharingGroupStore._({PreferencesService? preferencesService})
+  SharingGroupStore({PreferencesService? preferencesService})
     : _prefs = preferencesService;
-
-  static final SharingGroupStore instance = SharingGroupStore._();
 
   @visibleForTesting
   factory SharingGroupStore.forTest(PreferencesService preferencesService) {
-    return SharingGroupStore._(preferencesService: preferencesService);
+    return SharingGroupStore(preferencesService: preferencesService);
   }
 
   final PreferencesService? _prefs;
   PreferencesService get _preferences => _prefs ?? PreferencesService.instance;
 
   String? pendingSelectedGroupId;
+
+  String? consumePendingSelectedGroupId() {
+    final id = pendingSelectedGroupId;
+    pendingSelectedGroupId = null;
+    return id;
+  }
 
   static List<SharingGroup> _defaultGroups() => [
     SharingGroup(

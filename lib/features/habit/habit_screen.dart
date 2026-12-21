@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
-import 'package:staylive_mobile_app/core/services/habit_service.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/features/habit/providers/habit_provider.dart';
 
 import 'widgets/widgets.dart';
 
@@ -17,11 +16,6 @@ class HabitTrackerScreen extends StatefulWidget {
 }
 
 class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
-  DateTime _selectedDay = DateTime.now();
-  List<HabitItem> _habits = [];
-  bool _isLoading = false;
-  int streakDays = 6;
-
   @override
   void initState() {
     super.initState();
@@ -30,16 +24,6 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
       _fetchHabits();
     });
   }
-
-  String get _formattedSelectedDate => HabitItem.formatYmd(_selectedDay);
-  bool get _isPastDate => HabitItem.isPast(_selectedDay);
-  bool get _isFutureDate => HabitItem.isFuture(_selectedDay);
-
-  int get completedCount =>
-      _habits.where((h) => h.status == HabitStatus.tercapai).length;
-  double get progressValue =>
-      _habits.isEmpty ? 0 : completedCount / _habits.length;
-  int get progressPercent => (progressValue * 100).round();
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
@@ -58,74 +42,36 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
     final userId = context.read<AuthProvider>().user?.id;
     if (userId == null) return;
 
-    setState(() => _isLoading = true);
-    try {
-      final rawData = await HabitService.getHabits(
-        userId: userId,
-        selectedDate: _formattedSelectedDate,
-      );
-      if (!mounted) return;
-      setState(() {
-        _habits = rawData.map(HabitItem.fromJson).toList();
-      });
-    } catch (e) {
-      _showSnack('Gagal memuat habit: $e');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    final error = await context.read<HabitProvider>().fetchHabits(userId);
+    if (error != null) _showSnack(error);
   }
 
   Future<void> _toggleHabitStatus(HabitItem item) async {
-    if (_isPastDate || _isFutureDate) return;
-
     final userId = context.read<AuthProvider>().user?.id;
-    final habitId = int.tryParse(item.id);
-    if (userId == null || habitId == null) return;
+    if (userId == null) return;
 
-    final isCurrentlyDone = item.status == HabitStatus.tercapai;
-
-    try {
-      final bool success;
-      if (!isCurrentlyDone) {
-        final timeStr = DateFormat('HH:mm:ss').format(DateTime.now());
-        success = await HabitService.checkinTercapai(
-          habitId: habitId,
-          userId: userId,
-          logDate: _formattedSelectedDate,
-          completedAt: timeStr,
-        );
-      } else {
-        success = await HabitService.checkinBatal(
-          habitId: habitId,
-          userId: userId,
-          logDate: _formattedSelectedDate,
-        );
-      }
-
-      if (success && mounted) {
-        await _fetchHabits();
-      } else {
-        _showSnack('Gagal memperbarui status check-in.');
-      }
-    } catch (e) {
-      _showSnack(e.toString());
-    }
+    final error = await context.read<HabitProvider>().toggleHabitStatus(
+      item: item,
+      userId: userId,
+    );
+    if (error != null) _showSnack(error);
   }
 
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
+    final habitProvider = context.watch<HabitProvider>();
     final userName = user?.name ?? 'Pengguna StayLive';
     final greeting = _getGreeting();
 
     return Scaffold(
       appBar: const CustomAppBar(),
-      floatingActionButton: _isPastDate
+      floatingActionButton: habitProvider.isPastDate
           ? null
           : ElevatedButton(
               onPressed: () => AddHabitDialog.show(
                 context,
-                selectedDate: _formattedSelectedDate,
+                selectedDate: habitProvider.formattedSelectedDate,
                 onSuccess: _fetchHabits,
               ),
               style: ElevatedButton.styleFrom(
@@ -154,19 +100,23 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
             ),
             const SizedBox(height: 16),
             DynamicCalendarCard(
-              initialSelectedDay: _selectedDay,
-              onDayChanged: (newDate) {
-                setState(() => _selectedDay = newDate);
-                _fetchHabits();
+              initialSelectedDay: habitProvider.selectedDay,
+              onDayChanged: (newDate) async {
+                final userId = context.read<AuthProvider>().user?.id;
+                final provider = context.read<HabitProvider>();
+                await provider.selectDay(newDate, userId: userId);
+                if (!mounted) return;
+                final error = provider.errorMessage;
+                if (error != null) _showSnack(error);
               },
             ),
             const SizedBox(height: 14),
             HabitProgressCard(
-              completedCount: completedCount,
-              totalCount: _habits.length,
-              progressPercent: progressPercent,
-              progressValue: progressValue,
-              streakDays: streakDays,
+              completedCount: habitProvider.completedCount,
+              totalCount: habitProvider.habits.length,
+              progressPercent: habitProvider.progressPercent,
+              progressValue: habitProvider.progressValue,
+              streakDays: habitProvider.streakDays,
             ),
             const SizedBox(height: 22),
             Row(
@@ -180,7 +130,7 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                     color: AppColors.textDark,
                   ),
                 ),
-                if (_isLoading)
+                if (habitProvider.isLoading)
                   const SizedBox(
                     width: 18,
                     height: 18,
@@ -189,12 +139,12 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            if (_habits.isEmpty && !_isLoading)
+            if (habitProvider.habits.isEmpty && !habitProvider.isLoading)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
-                    _isPastDate
+                    habitProvider.isPastDate
                         ? 'Tidak dapat menambah habit di tanggal berlalu.'
                         : 'Belum ada kebiasaan untuk tanggal ini.',
                     style: const TextStyle(color: AppColors.textMuted),
@@ -202,17 +152,17 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                 ),
               )
             else
-              ..._habits.map(
+              ...habitProvider.habits.map(
                 (habit) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: HabitCard(
                     habit: habit,
-                    isFutureDate: _isFutureDate,
+                    isFutureDate: habitProvider.isFutureDate,
                     onToggleStatus: () => _toggleHabitStatus(habit),
                     onTap: () => HabitDetailDialog.show(
                       context,
                       habit: habit,
-                      selectedDay: _selectedDay,
+                      selectedDay: habitProvider.selectedDay,
                       onSuccess: _fetchHabits,
                     ),
                   ),

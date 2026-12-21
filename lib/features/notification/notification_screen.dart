@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
-import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/features/notification/models/app_notification_item.dart';
+import 'package:staylive_mobile_app/features/notification/providers/notification_provider.dart';
 import 'package:staylive_mobile_app/features/notification/widgets/notification_card.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -15,45 +15,18 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  final _userApi = UserApiService();
-  List<AppNotificationItem> notifications = [];
-  bool _isLoading = true;
-
   @override
   void initState() {
     super.initState();
-    _fetchNotificationsFromApi();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _fetchNotificationsFromApi();
+    });
   }
 
   Future<void> _fetchNotificationsFromApi() async {
     final userId = context.read<AuthProvider>().user?.id;
-    if (userId == null) {
-      if (mounted) setState(() => _isLoading = false);
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
-    try {
-      final rawData = await _userApi.getNotifications(userId);
-      if (!mounted) return;
-
-      setState(() {
-        notifications = rawData
-            .map<AppNotificationItem>(
-              (item) => AppNotificationItem.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            )
-            .toList();
-      });
-    } catch (_) {
-      // Abaikan error fetch awal
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
+    await context.read<NotificationProvider>().fetchNotifications(userId);
   }
 
   Future<void> _handleAction(
@@ -61,30 +34,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     String actionLabel,
   ) async {
     final userId = context.read<AuthProvider>().user?.id;
-    if (userId == null || item.requestId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Data permintaan pertemanan tidak valid.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final decision = actionLabel == 'Diterima' ? 'accept' : 'reject';
-    final res = await _userApi.respondFriendRequest(
+    final res = await context.read<NotificationProvider>().respondToRequest(
       userId: userId,
-      requestId: item.requestId!,
-      decision: decision,
+      item: item,
+      actionLabel: actionLabel,
     );
 
     if (!mounted) return;
 
     if (res['success'] == true) {
-      setState(() {
-        item.decisionStatus = actionLabel;
-      });
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -110,6 +68,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final notificationProvider = context.watch<NotificationProvider>();
+    final notifications = notificationProvider.notifications;
+    final isLoading = notificationProvider.isLoading;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: const CustomAppBar(
@@ -120,7 +82,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: RefreshIndicator(
         onRefresh: _fetchNotificationsFromApi,
         color: AppColors.primaryBlue,
-        child: _isLoading
+        child: isLoading
             ? const Center(child: CircularProgressIndicator())
             : notifications.isEmpty
             ? ListView(

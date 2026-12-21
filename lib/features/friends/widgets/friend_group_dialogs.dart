@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/features/friends/models/friend_entry.dart';
 import 'package:staylive_mobile_app/features/sharing/sharing_group_store.dart';
@@ -7,7 +8,8 @@ Future<({String groupId, String message})?> showInviteToGroupDialog(
   BuildContext context,
   FriendEntry friend,
 ) async {
-  final groups = SharingGroupStore.instance.groups;
+  final store = context.read<SharingGroupStore>();
+  final groups = store.groups;
   if (groups.isEmpty) {
     return showCreateGroupDialog(context, friend);
   }
@@ -45,7 +47,7 @@ Future<({String groupId, String message})?> showInviteToGroupDialog(
               ),
               subtitle: Text('${g.totalMembers} anggota'),
               onTap: () {
-                final added = SharingGroupStore.instance.inviteMember(
+                final added = store.inviteMember(
                   groupId: g.id,
                   member: friend.toGroupMember(),
                 );
@@ -74,6 +76,7 @@ Future<({String groupId, String message})?> showCreateGroupDialog(
   BuildContext context,
   FriendEntry friend,
 ) async {
+  final store = context.read<SharingGroupStore>();
   final nameCtrl = TextEditingController();
 
   return showDialog<({String groupId, String message})>(
@@ -110,7 +113,7 @@ Future<({String groupId, String message})?> showCreateGroupDialog(
           onPressed: () {
             final name = nameCtrl.text.trim();
             if (name.isEmpty) return;
-            final group = SharingGroupStore.instance.createGroup(
+            final group = store.createGroup(
               name: name,
               initialInvite: friend.toGroupMember(),
             );

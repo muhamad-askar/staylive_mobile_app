@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/features/sharing/sharing_group_store.dart';
 
@@ -6,6 +7,7 @@ Future<void> showProposeHabitDialog(
   BuildContext context, {
   required SharingGroup group,
 }) async {
+  final store = context.read<SharingGroupStore>();
   final titleCtrl = TextEditingController();
   final timeCtrl = TextEditingController(text: '19:00 - 19:15 WIB');
 
@@ -56,7 +58,7 @@ Future<void> showProposeHabitDialog(
           ),
           onPressed: () {
             if (titleCtrl.text.trim().isEmpty) return;
-            SharingGroupStore.instance.addHabit(
+            store.addHabit(
               group.id,
               SharedHabit(
                 id: DateTime.now().millisecondsSinceEpoch.toString(),

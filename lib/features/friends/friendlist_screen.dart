@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
-import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/features/friends/models/friend_entry.dart';
+import 'package:staylive_mobile_app/features/friends/providers/friends_provider.dart';
 import 'package:staylive_mobile_app/features/friends/widgets/friend_group_dialogs.dart';
 import 'package:staylive_mobile_app/features/friends/widgets/friend_widgets.dart';
 import 'package:staylive_mobile_app/features/sharing/sharing_group_store.dart';
@@ -18,14 +18,13 @@ class FriendlistScreen extends StatefulWidget {
 }
 
 class _FriendlistScreenState extends State<FriendlistScreen> {
-  final _userApi = UserApiService();
-  List<FriendEntry> friends = [];
-  bool _isLoading = true;
-
   @override
   void initState() {
     super.initState();
-    _fetchFriendsFromApi();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _fetchFriendsFromApi();
+    });
   }
 
   void _showSnack(String message, {Color? color}) {
@@ -42,26 +41,8 @@ class _FriendlistScreenState extends State<FriendlistScreen> {
 
   Future<void> _fetchFriendsFromApi() async {
     final userId = context.read<AuthProvider>().user?.id;
-    if (userId == null) {
-      if (mounted) setState(() => _isLoading = false);
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    try {
-      final rawData = await _userApi.getFriends(userId);
-      if (!mounted) return;
-      setState(() {
-        friends = rawData
-            .map<FriendEntry>((entry) =>
-                FriendEntry.fromJson(Map<String, dynamic>.from(entry as Map)))
-            .toList();
-      });
-    } catch (_) {
-      // Abaikan error fetch awal
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    if (userId == null) return;
+    await context.read<FriendsProvider>().fetchFriends(userId);
   }
 
   Future<void> _waveAtFriend(FriendEntry friend) async {
@@ -69,7 +50,7 @@ class _FriendlistScreenState extends State<FriendlistScreen> {
     final friendId = int.tryParse(friend.id);
     if (userId == null || friendId == null) return;
 
-    final res = await _userApi.waveFriend(
+    final res = await context.read<FriendsProvider>().waveFriend(
       senderId: userId,
       receiverId: friendId,
     );
@@ -120,13 +101,15 @@ class _FriendlistScreenState extends State<FriendlistScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
-    final res = await _userApi.removeFriend(userId: userId, friendId: friendId);
+    final res = await context.read<FriendsProvider>().removeFriend(
+      userId: userId,
+      friendId: friendId,
+    );
     if (!mounted) return;
 
     if (res['success'] == true) {
-      setState(() => friends.removeWhere((item) => item.id == friend.id));
       _showSnack(
         '${friend.name} dihapus dari daftar teman',
         color: AppColors.textMuted,
@@ -142,7 +125,7 @@ class _FriendlistScreenState extends State<FriendlistScreen> {
   void _handleGroupResult(({String groupId, String message})? result) {
     if (result == null || !mounted) return;
     _showSnack(result.message);
-    SharingGroupStore.instance.pendingSelectedGroupId = result.groupId;
+    context.read<SharingGroupStore>().pendingSelectedGroupId = result.groupId;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const SharingScreen()),
@@ -174,6 +157,10 @@ class _FriendlistScreenState extends State<FriendlistScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final friendsProvider = context.watch<FriendsProvider>();
+    final friends = friendsProvider.friends;
+    final isLoading = friendsProvider.isLoading;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: const CustomAppBar(
@@ -219,7 +206,7 @@ class _FriendlistScreenState extends State<FriendlistScreen> {
             ),
           ),
           Expanded(
-            child: _isLoading
+            child: isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : friends.isEmpty
                     ? const Center(

@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
-import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/features/friends/friendlist_screen.dart';
+import 'package:staylive_mobile_app/features/friends/providers/friends_provider.dart';
 import 'package:staylive_mobile_app/features/profile/widgets/profile_cards.dart';
 import 'package:staylive_mobile_app/features/profile/widgets/profile_dialogs.dart';
 
@@ -18,14 +18,11 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _userApi = UserApiService();
-  List<dynamic> _followedFriends = [];
-  bool _isLoadingFriends = false;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _fetchFollowedFriends();
     });
   }
@@ -45,15 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _fetchFollowedFriends() async {
     final userId = context.read<AuthProvider>().user?.id;
     if (userId == null) return;
-
-    setState(() => _isLoadingFriends = true);
-    try {
-      final rawData = await _userApi.getFriends(userId);
-      if (mounted) setState(() => _followedFriends = rawData);
-    } catch (_) {
-    } finally {
-      if (mounted) setState(() => _isLoadingFriends = false);
-    }
+    await context.read<FriendsProvider>().fetchFriends(userId);
   }
 
   void _copyUserId(String userId) {
@@ -160,6 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
+    final friendsProvider = context.watch<FriendsProvider>();
     final userName = user?.name ?? 'Pengguna StayLive';
     final userId = user?.publicUserCode ?? '#SL-000000';
     final avatarUrl = user?.avatarUrl;
@@ -190,8 +180,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
             FollowedFriendsCard(
-              friends: _followedFriends,
-              isLoading: _isLoadingFriends,
+              friends: friendsProvider.rawFriends,
+              isLoading: friendsProvider.isLoading,
               onTap: () async {
                 await Navigator.push(
                   context,
