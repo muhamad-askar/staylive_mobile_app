@@ -341,15 +341,24 @@ class GroupSummaryCard extends StatelessWidget {
 class SharedHabitCard extends StatelessWidget {
   final SharedHabit habit;
   final VoidCallback onRemind;
+  final VoidCallback? onToggleStatus;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   const SharedHabitCard({
     super.key,
     required this.habit,
     required this.onRemind,
+    this.onToggleStatus,
+    this.onEdit,
+    this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isMyDone = habit.isMyDone;
+    final hasProgress = habit.totalMembers > 0;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -381,21 +390,51 @@ class SharedHabitCard extends StatelessWidget {
                     : AppColors.textMuted,
               ),
               const SizedBox(width: 6),
-              Text(
-                habit.timeRange,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: habit.isCompletedAll
-                      ? AppColors.primaryBlue
-                      : habit.isHighlighted
-                      ? AppColors.alertCoral
-                      : AppColors.textMuted,
+              Expanded(
+                child: Text(
+                  habit.timeRange,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: habit.isCompletedAll
+                        ? AppColors.primaryBlue
+                        : habit.isHighlighted
+                        ? AppColors.alertCoral
+                        : AppColors.textMuted,
+                  ),
                 ),
               ),
+              if (onEdit != null || onDelete != null)
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(
+                    Icons.more_horiz_rounded,
+                    color: AppColors.textMuted,
+                    size: 20,
+                  ),
+                  onSelected: (value) {
+                    if (value == 'edit') onEdit?.call();
+                    if (value == 'delete') onDelete?.call();
+                  },
+                  itemBuilder: (_) => [
+                    if (onEdit != null)
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Text('Edit'),
+                      ),
+                    if (onDelete != null)
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text(
+                          'Hapus',
+                          style: TextStyle(color: AppColors.dangerRed),
+                        ),
+                      ),
+                  ],
+                ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             habit.title,
             style: const TextStyle(
@@ -404,6 +443,29 @@ class SharedHabitCard extends StatelessWidget {
               color: AppColors.textDark,
             ),
           ),
+          if (habit.description != null && habit.description!.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              habit.description!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+          if (hasProgress) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${habit.completedCount}/${habit.totalMembers} anggota selesai hari ini',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
           if (habit.isCompletedAll && habit.badgeText != null) ...[
             const SizedBox(height: 10),
             Row(
@@ -424,29 +486,71 @@ class SharedHabitCard extends StatelessWidget {
                 ),
               ],
             ),
-          ] else ...[
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              height: 44,
-              child: ElevatedButton.icon(
-                onPressed: onRemind,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE2E8F0),
-                  foregroundColor: const Color(0xFF475569),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (onToggleStatus != null) ...[
+                Expanded(
+                  child: SizedBox(
+                    height: 42,
+                    child: ElevatedButton.icon(
+                      onPressed: onToggleStatus,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isMyDone
+                            ? AppColors.softBlueBg
+                            : AppColors.primaryBlue,
+                        foregroundColor: isMyDone
+                            ? AppColors.primaryBlue
+                            : Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: Icon(
+                        isMyDone ? Icons.undo_rounded : Icons.check_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        isMyDone ? 'Batal' : 'Selesai',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                icon: const Icon(Icons.send_rounded, size: 16),
-                label: const Text(
-                  'Kirim Notifikasi Pengingat',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                if (!habit.isCompletedAll) const SizedBox(width: 10),
+              ],
+              if (!habit.isCompletedAll)
+                Expanded(
+                  child: SizedBox(
+                    height: 42,
+                    child: ElevatedButton.icon(
+                      onPressed: onRemind,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE2E8F0),
+                        foregroundColor: const Color(0xFF475569),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const Icon(Icons.send_rounded, size: 15),
+                      label: const Text(
+                        'Ingatkan',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ],
       ),
     );
