@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:staylive_mobile_app/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/features/auth/auth_provider.dart';
 
-import '../../../services/habit_service.dart';
-
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import '../../../core/services/habit_service.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 
 class AddHabitDialog extends StatefulWidget {
   final String selectedDate;
@@ -34,6 +33,7 @@ class AddHabitDialog extends StatefulWidget {
 
 class _AddHabitDialogState extends State<AddHabitDialog> {
   final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
   bool _isSubmitting = false;
@@ -42,6 +42,7 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
   @override
   void dispose() {
     _titleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -68,6 +69,7 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
 
   Future<void> _submit() async {
     final title = _titleController.text.trim();
+    final description = _descriptionController.text.trim();
     if (title.isEmpty || _invalidTimeRange) return;
 
     final user = context.read<AuthProvider>().user;
@@ -81,6 +83,7 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
       final success = await HabitService.addHabit(
         userId: user!.id!,
         title: title,
+        description: description.isEmpty ? null : description,
         startTime: _startTime != null ? _formatTimeOfDay(_startTime!) : null,
         endTime: _endTime != null ? _formatTimeOfDay(_endTime!) : null,
         startDate: widget.selectedDate,
@@ -111,7 +114,7 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
-          'Tambah Kebiasaan Baru',
+          'Buat Habit Baru',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -127,14 +130,23 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
                 controller: _titleController,
                 enabled: !_isSubmitting,
                 decoration: const InputDecoration(
-                  labelText: 'Nama Kebiasaan',
-                  hintText: 'Contoh: Baca Buku 10 Menit',
+                  labelText: 'Masukkan Nama Habit',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _descriptionController,
+                enabled: !_isSubmitting,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Deskripsi (Opsional)',
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 16),
               const Text(
-                'Waktu Pelaksanaan (Opsional)',
+                'Waktu',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -208,11 +220,11 @@ class _AddHabitDialogState extends State<AddHabitDialog> {
               const SizedBox(height: 12),
               CheckboxListTile(
                 title: const Text(
-                  'Berlanjut ke hari berikutnya',
+                  'Berlanjut',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
                 subtitle: const Text(
-                  'Habit akan terus muncul setiap hari jika dicentang',
+                  'Habit akan diteruskan ke hari berikutnya',
                   style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
                 value: _isRecurring,

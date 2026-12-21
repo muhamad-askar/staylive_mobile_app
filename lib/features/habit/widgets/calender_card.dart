@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class DynamicCalendarCard extends StatefulWidget {
@@ -85,7 +85,7 @@ class _DynamicCalendarCardState extends State<DynamicCalendarCard> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Dipilih • $formattedSelectedDay',
+                        'Hari ini • $formattedSelectedDay',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,

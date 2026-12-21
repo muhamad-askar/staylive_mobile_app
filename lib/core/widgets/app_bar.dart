@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:staylive_mobile_app/providers/auth_provider.dart';
-import 'package:staylive_mobile_app/widgets/app_colors.dart';
-import 'package:staylive_mobile_app/features/features.dart';
+import 'package:staylive_mobile_app/features/auth/auth_provider.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
+import 'package:staylive_mobile_app/features/notification/notification_screen.dart';
+import 'package:staylive_mobile_app/features/profile/profile_screen.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;

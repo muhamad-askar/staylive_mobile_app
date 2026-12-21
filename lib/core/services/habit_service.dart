@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:staylive_mobile_app/services/user_api_service.dart';
+import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 
 class HabitService {
   static String get baseUrl => UserApiService.baseUrl;
@@ -33,6 +33,7 @@ class HabitService {
   static Future<bool> addHabit({
     required int userId,
     required String title,
+    String? description,
     String? startTime, // Format 'HH:mm:ss'
     String? endTime, // Format 'HH:mm:ss'
     required String startDate, // Format 'YYYY-MM-DD'
@@ -45,6 +46,7 @@ class HabitService {
         'action': 'add_habit',
         'user_id': userId,
         'title': title,
+        'description': description,
         'start_time': startTime,
         'end_time': endTime,
         'start_date': startDate,
@@ -138,6 +140,7 @@ class HabitService {
     required int habitId,
     required int userId,
     required String title,
+    String? description,
     String? startTime, // Format 'HH:mm:ss'
     String? endTime, // Format 'HH:mm:ss'
     String? endDate, // Format 'YYYY-MM-DD' atau null
@@ -151,6 +154,7 @@ class HabitService {
         'habit_id': habitId,
         'user_id': userId,
         'title': title,
+        'description': description,
         'start_time': startTime,
         'end_time': endTime,
         'end_date': endDate,

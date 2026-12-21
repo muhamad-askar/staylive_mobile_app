@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 
 class HabitProgressCard extends StatelessWidget {
   final int completedCount;

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:staylive_mobile_app/providers/auth_provider.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:staylive_mobile_app/features/auth/auth_provider.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 
-import '../../../services/habit_service.dart';
+import '../../../core/services/habit_service.dart';
 import '../widgets/widgets.dart';
 
 class HabitDetailDialog extends StatelessWidget {
@@ -123,7 +123,7 @@ class HabitDetailDialog extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Text(
-            'Detail Kebiasaan',
+            'Detail Habit',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -155,7 +155,7 @@ class HabitDetailDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Nama Kebiasaan:',
+            'Nama Habit:',
             style: TextStyle(
               fontSize: 12,
               color: AppColors.textMuted,
@@ -168,6 +168,26 @@ class HabitDetailDialog extends StatelessWidget {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
+              color: AppColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Deskripsi:',
+            style: TextStyle(
+              fontSize: 12,
+              color: AppColors.textMuted,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            (habit.description?.isNotEmpty ?? false)
+                ? habit.description!
+                : 'Tidak ada deskripsi',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
               color: AppColors.textDark,
             ),
           ),
@@ -212,7 +232,7 @@ class HabitDetailDialog extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            habit.isRecurring ? 'Ya (Setiap Hari)' : 'Hanya Hari Ini',
+            habit.isRecurring ? 'Aktif' : 'Hanya Hari Ini',
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -249,6 +269,7 @@ class EditHabitDialog extends StatefulWidget {
 
 class _EditHabitDialogState extends State<EditHabitDialog> {
   late TextEditingController _titleController;
+  late TextEditingController _descriptionController;
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
   bool _isSubmitting = false;
@@ -258,6 +279,9 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.habit.title);
+    _descriptionController = TextEditingController(
+      text: widget.habit.description ?? '',
+    );
     _startTime = _parseTimeString(widget.habit.startTime);
     _endTime = _parseTimeString(widget.habit.endTime);
     _isRecurring = widget.habit.isRecurring;
@@ -266,6 +290,7 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
   @override
   void dispose() {
     _titleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -305,6 +330,7 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
 
   Future<void> _submitEdit() async {
     final title = _titleController.text.trim();
+    final description = _descriptionController.text.trim();
     if (title.isEmpty || _invalidTimeRange) return;
 
     final user = context.read<AuthProvider>().user;
@@ -322,6 +348,7 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
         habitId: habitId,
         userId: user!.id!,
         title: title,
+        description: description.isEmpty ? null : description,
         startTime: _startTime != null ? _formatTimeOfDay(_startTime!) : null,
         endTime: _endTime != null ? _formatTimeOfDay(_endTime!) : null,
         endDate: endDate,
@@ -352,7 +379,7 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
-          'Edit Kebiasaan',
+          'Edit Habit',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -368,14 +395,23 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
                 controller: _titleController,
                 enabled: !_isSubmitting,
                 decoration: const InputDecoration(
-                  labelText: 'Nama Kebiasaan',
-                  hintText: 'Contoh: Baca Buku 10 Menit',
+                  labelText: 'Nama Habit',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _descriptionController,
+                enabled: !_isSubmitting,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Deskripsi (Opsional)',
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 16),
               const Text(
-                'Waktu Pelaksanaan (Opsional)',
+                'Waktu',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -449,11 +485,11 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
               const SizedBox(height: 12),
               CheckboxListTile(
                 title: const Text(
-                  'Berlanjut ke hari berikutnya',
+                  'Berlanjut',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                 ),
                 subtitle: const Text(
-                  'Habit akan terus muncul setiap hari jika dicentang',
+                  'Habit akan diteruskan ke hari berikutnya',
                   style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
                 value: _isRecurring,

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:staylive_mobile_app/providers/auth_provider.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:staylive_mobile_app/features/auth/auth_provider.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
+import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
+import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
 
-import '../../../services/habit_service.dart';
-import '../widgets/widgets.dart';
+import '../../core/services/habit_service.dart';
+import 'widgets/widgets.dart';
 
 class HabitTrackerScreen extends StatefulWidget {
   const HabitTrackerScreen({super.key});
@@ -144,8 +146,26 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
 
     return Scaffold(
       appBar: const CustomAppBar(),
+      floatingActionButton: _isPastDate
+          ? null
+          : ElevatedButton(
+              onPressed: () => AddHabitDialog.show(
+                context,
+                selectedDate: _formattedSelectedDate,
+                onSuccess: _fetchHabits,
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue,
+                foregroundColor: Colors.white,
+                elevation: 4,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(56, 56),
+                shape: const CircleBorder(),
+              ),
+              child: const Icon(Icons.add_rounded, size: 28),
+            ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -196,12 +216,14 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
             ),
             const SizedBox(height: 12),
             if (_habits.isEmpty && !_isLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Center(
                   child: Text(
-                    'Belum ada kebiasaan untuk tanggal ini.',
-                    style: TextStyle(color: AppColors.textMuted),
+                    _isPastDate
+                        ? 'Tidak dapat menambah habit di tanggal berlalu.'
+                        : 'Belum ada kebiasaan untuk tanggal ini.',
+                    style: const TextStyle(color: AppColors.textMuted),
                   ),
                 ),
               )
@@ -222,26 +244,6 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
                   ),
                 ),
               ),
-            const SizedBox(height: 4),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: _isPastDate
-                    ? null
-                    : () => AddHabitDialog.show(
-                        context,
-                        selectedDate: _formattedSelectedDate,
-                        onSuccess: _fetchHabits,
-                      ),
-                icon: const Icon(Icons.add_circle_outline_rounded, size: 22),
-                label: Text(
-                  _isPastDate
-                      ? 'Tidak dapat menambah habit di tanggal berlalu'
-                      : 'Tambah Kebiasaan Baru',
-                ),
-              ),
-            ),
           ],
         ),
       ),

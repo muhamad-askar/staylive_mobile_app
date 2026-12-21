@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 
 enum HabitStatus { belumSelesai, menunggu, tercapai }
 
 class HabitItem {
   final String id;
   final String title;
+  final String? description;
   final String timeRange;
   final String? startTime;
   final String? endTime;
@@ -19,6 +20,7 @@ class HabitItem {
   HabitItem({
     required this.id,
     required this.title,
+    this.description,
     required this.timeRange,
     this.startTime,
     this.endTime,
@@ -43,6 +45,13 @@ class HabitItem {
         (rawStartDate == null || rawStartDate.isEmpty || rawStartDate == 'null')
         ? null
         : rawStartDate;
+    final rawDescription = json['description']?.toString().trim();
+    final descriptionStr =
+        (rawDescription == null ||
+            rawDescription.isEmpty ||
+            rawDescription == 'null')
+        ? null
+        : rawDescription;
 
     String rangeDisplay = '';
     if (startTimeStr.isNotEmpty && endTimeStr.isNotEmpty) {
@@ -68,6 +77,7 @@ class HabitItem {
     return HabitItem(
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
+      description: descriptionStr,
       startTime: startTimeStr.isNotEmpty ? startTimeStr : null,
       endTime: endTimeStr.isNotEmpty ? endTimeStr : null,
       startDate: startDateStr,
@@ -157,32 +167,22 @@ class HabitCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: habit.status == HabitStatus.belumSelesai
-                              ? AppColors.redDot
-                              : const Color(0xFFCBD5E1),
-                          shape: BoxShape.circle,
-                        ),
+                  Expanded(
+                    child: Text(
+                      (habit.description?.isNotEmpty ?? false)
+                          ? habit.description!
+                          : 'Tidak ada deskripsi',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textMuted,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        habit.status == HabitStatus.belumSelesai
-                            ? 'Belum Selesai'
-                            : 'Menunggu',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
+                  const SizedBox(width: 12),
                   // Tombol Check In Selesai
                   ElevatedButton.icon(
                     onPressed: isFutureDate ? null : onToggleStatus,
@@ -204,7 +204,7 @@ class HabitCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.check_rounded, size: 18),
                     label: const Text(
-                      'Check In Selesai',
+                      'Selesai',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -218,62 +218,78 @@ class HabitCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.softBlueBg,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.check_circle_outline_rounded,
-                                  size: 14,
-                                  color: AppColors.primaryBlue,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Tercapai',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.softBlueBg,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 14,
                                     color: AppColors.primaryBlue,
                                   ),
-                                ),
-                              ],
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Tercapai',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primaryBlue,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Selesai ${habit.completedAt ?? ''}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          habit.title,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
+                            decoration: TextDecoration.lineThrough,
                           ),
-                          const SizedBox(width: 10),
+                        ),
+                        if (habit.description != null &&
+                            habit.description!.isNotEmpty) ...[
+                          const SizedBox(height: 4),
                           Text(
-                            'Selesai ${habit.completedAt ?? ''}',
+                            habit.description!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.textMuted,
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        habit.title,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF475569),
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 12),
                   InkWell(
                     onTap: isFutureDate ? null : onToggleStatus,
                     borderRadius: BorderRadius.circular(999),
