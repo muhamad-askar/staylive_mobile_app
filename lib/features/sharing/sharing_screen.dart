@@ -3,73 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
-
 import 'package:staylive_mobile_app/features/auth/auth_provider.dart';
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
-
-class GroupMember {
-  final String name;
-  final String handle;
-  final String? avatarUrl;
-  final int completedTasks;
-  final int totalTasks;
-
-  const GroupMember({
-    required this.name,
-    required this.handle,
-    this.avatarUrl,
-    required this.completedTasks,
-    required this.totalTasks,
-  });
-
-  int get percent =>
-      totalTasks == 0 ? 0 : ((completedTasks / totalTasks) * 100).round();
-}
-
-class SharedHabit {
-  final String id;
-  final String title;
-  final String timeRange;
-  final bool isHighlighted;
-  final bool isCompletedAll;
-  final String? badgeText;
-
-  const SharedHabit({
-    required this.id,
-    required this.title,
-    required this.timeRange,
-    this.isHighlighted = false,
-    this.isCompletedAll = false,
-    this.badgeText,
-  });
-}
-
-class SharingGroup {
-  final String id;
-  final String name;
-  final int streakDays;
-  final int totalMembers;
-  final List<GroupMember> members;
-  final List<SharedHabit> habits;
-
-  const SharingGroup({
-    required this.id,
-    required this.name,
-    required this.streakDays,
-    required this.totalMembers,
-    required this.members,
-    required this.habits,
-  });
-
-  double get overallProgress {
-    final totalDone = members.fold<int>(0, (sum, m) => sum + m.completedTasks);
-    final totalAll = members.fold<int>(0, (sum, m) => sum + m.totalTasks);
-    if (totalAll == 0) return 0;
-    return totalDone / totalAll;
-  }
-
-  int get overallPercent => (overallProgress * 100).round();
-}
+import 'package:staylive_mobile_app/features/sharing/sharing_group_store.dart';
 
 class SharingScreen extends StatefulWidget {
   const SharingScreen({super.key});
@@ -82,64 +18,14 @@ class _SharingScreenState extends State<SharingScreen> {
   final TextEditingController _idController = TextEditingController();
   String? _selectedGroupId;
 
-  final List<SharingGroup> _groups = [
-    SharingGroup(
-      id: 'besok-aja',
-      name: 'BesokAja',
-      streakDays: 6,
-      totalMembers: 4,
-      members: const [
-        GroupMember(
-          name: 'Nadia Putri',
-          handle: '@nadiaputri',
-          avatarUrl: null,
-          completedTasks: 2,
-          totalTasks: 3,
-        ),
-        GroupMember(
-          name: 'Arif Wibowo',
-          handle: '@arif_w',
-          avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80',
-          completedTasks: 3,
-          totalTasks: 3,
-        ),
-        GroupMember(
-          name: 'Siti Rahma',
-          handle: '@sitirahma',
-          avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80',
-          completedTasks: 1,
-          totalTasks: 3,
-        ),
-      ],
-      habits: [
-        const SharedHabit(
-          id: '1',
-          title: 'Minum Air Putih',
-          timeRange: '12:30 - 12:35 WIB',
-          isHighlighted: true,
-        ),
-        const SharedHabit(
-          id: '2',
-          title: 'Jalan Sore',
-          timeRange: '15:30 - 16:00 WIB',
-        ),
-        const SharedHabit(
-          id: '3',
-          title: 'Jalan Pagi',
-          timeRange: '07:00 - 07:15 WIB',
-          isCompletedAll: true,
-          badgeText: '100% Tercapai',
-        ),
-      ],
-    ),
-  ];
-
-  SharingGroup? get _selectedGroup {
-    if (_selectedGroupId == null) return null;
-    for (final g in _groups) {
-      if (g.id == _selectedGroupId) return g;
+  @override
+  void initState() {
+    super.initState();
+    final pendingId = SharingGroupStore.instance.pendingSelectedGroupId;
+    if (pendingId != null) {
+      _selectedGroupId = pendingId;
+      SharingGroupStore.instance.pendingSelectedGroupId = null;
     }
-    return null;
   }
 
   @override
@@ -257,16 +143,14 @@ class _SharingScreenState extends State<SharingScreen> {
             ),
             onPressed: () {
               if (titleCtrl.text.trim().isEmpty) return;
-              setState(() {
-                group.habits.insert(
-                  0,
-                  SharedHabit(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    title: titleCtrl.text.trim(),
-                    timeRange: timeCtrl.text.trim(),
-                  ),
-                );
-              });
+              SharingGroupStore.instance.addHabit(
+                group.id,
+                SharedHabit(
+                  id: DateTime.now().millisecondsSinceEpoch.toString(),
+                  title: titleCtrl.text.trim(),
+                  timeRange: timeCtrl.text.trim(),
+                ),
+              );
               Navigator.pop(ctx);
             },
             child: const Text('Ajukan'),
@@ -278,41 +162,49 @@ class _SharingScreenState extends State<SharingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeGroup = _selectedGroup;
+    return AnimatedBuilder(
+      animation: SharingGroupStore.instance,
+      builder: (context, _) {
+        final groups = SharingGroupStore.instance.groups;
+        final activeGroup = SharingGroupStore.instance.findById(
+          _selectedGroupId,
+        );
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: const CustomAppBar(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildInviteCard(),
-            const SizedBox(height: 20),
-            if (activeGroup == null) ...[
-              const Text(
-                'Grup',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textDark,
-                ),
-              ),
-              const SizedBox(height: 12),
-              ..._groups.map(
-                (group) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _buildGroupListTile(group),
-                ),
-              ),
-            ] else ...[
-              _buildGroupDetail(activeGroup),
-            ],
-          ],
-        ),
-      ),
-      bottomNavigationBar: const CustomBottomNavBar(currentIndex: 1),
+        return Scaffold(
+          backgroundColor: const Color(0xFFF8FAFC),
+          appBar: const CustomAppBar(),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildInviteCard(),
+                const SizedBox(height: 20),
+                if (activeGroup == null) ...[
+                  const Text(
+                    'Grup',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...groups.map(
+                    (group) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _buildGroupListTile(group),
+                    ),
+                  ),
+                ] else ...[
+                  _buildGroupDetail(activeGroup),
+                ],
+              ],
+            ),
+          ),
+          bottomNavigationBar: const CustomBottomNavBar(currentIndex: 1),
+        );
+      },
     );
   }
 
