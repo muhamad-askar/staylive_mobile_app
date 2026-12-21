@@ -105,6 +105,82 @@ class UserApiService {
     }
   }
 
+  /// Statistik pencapaian nyata (total hari aktif & streak aktif)
+  Future<({int totalActiveDays, int streakDays})?> getUserStats(
+    int userId,
+  ) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/api.php'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'action': 'get_user_stats', 'user_id': userId}),
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['status'] == 'success') {
+        final data = body['data'];
+        if (data is Map) {
+          return (
+            totalActiveDays: (data['total_active_days'] as num?)?.toInt() ?? 0,
+            streakDays: (data['streak_days'] as num?)?.toInt() ?? 0,
+          );
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Ambil pengaturan user dari backend
+  Future<Map<String, dynamic>?> getSettings(int userId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/api.php'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'action': 'get_settings', 'user_id': userId}),
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 &&
+          body['status'] == 'success' &&
+          body['data'] is Map) {
+        return Map<String, dynamic>.from(body['data'] as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Simpan pengaturan user ke backend
+  Future<bool> updateSettings({
+    required int userId,
+    String? dndSchedule,
+    Map<String, bool>? privacyChecks,
+    String? languageCode,
+    String? languageLabel,
+  }) async {
+    try {
+      final payload = <String, dynamic>{
+        'action': 'update_settings',
+        'user_id': userId,
+      };
+      if (dndSchedule != null) payload['dnd_schedule'] = dndSchedule;
+      if (privacyChecks != null) payload['privacy_checks'] = privacyChecks;
+      if (languageCode != null) payload['language_code'] = languageCode;
+      if (languageLabel != null) payload['language_label'] = languageLabel;
+
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/api.php'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(payload),
+      );
+      final body = jsonDecode(response.body);
+      return response.statusCode == 200 && body['status'] == 'success';
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ==========================================
   // FITUR PERTEMANAN & NOTIFIKASI (FRIENDLIST)
   // ==========================================
@@ -142,11 +218,32 @@ class UserApiService {
       );
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['status'] == 'success') {
-        return body['data'] as List<dynamic>;
+        return List<dynamic>.from((body['data'] as List?) ?? []);
       }
       return [];
     } catch (_) {
       return [];
+    }
+  }
+
+  Future<bool> markNotificationsRead({
+    required int userId,
+    int? notificationId,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$apiBaseUrl/api.php'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'action': 'mark_notifications_read',
+          'user_id': userId,
+          'notification_id': ?notificationId,
+        }),
+      );
+      final body = jsonDecode(response.body);
+      return response.statusCode == 200 && body['status'] == 'success';
+    } catch (_) {
+      return false;
     }
   }
 
@@ -185,7 +282,7 @@ class UserApiService {
       );
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['status'] == 'success') {
-        return body['data'] as List<dynamic>;
+        return List<dynamic>.from((body['data'] as List?) ?? []);
       }
       return [];
     } catch (_) {

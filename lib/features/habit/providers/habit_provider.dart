@@ -1,21 +1,32 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:staylive_mobile_app/core/services/habit_service.dart';
+import 'package:staylive_mobile_app/core/services/sharing_service.dart';
+import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 import 'package:staylive_mobile_app/features/habit/models/habit_item.dart';
 
 class HabitProvider with ChangeNotifier {
+  final SharingService _sharingService;
+  final UserApiService _userApi;
+
   int? _currentUserId;
   DateTime _selectedDay = DateTime.now();
   List<HabitItem> _habits = [];
   bool _isLoading = false;
   String? _errorMessage;
-  int _streakDays = 6;
+  int _streakDays = 0;
+  int _totalActiveDays = 0;
+
+  HabitProvider({SharingService? sharingService, UserApiService? userApi})
+    : _sharingService = sharingService ?? SharingService(),
+      _userApi = userApi ?? UserApiService();
 
   DateTime get selectedDay => _selectedDay;
   List<HabitItem> get habits => List.unmodifiable(_habits);
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   int get streakDays => _streakDays;
+  int get totalActiveDays => _totalActiveDays;
 
   String get formattedSelectedDate => HabitItem.formatYmd(_selectedDay);
   bool get isPastDate => HabitItem.isPast(_selectedDay);
@@ -36,6 +47,8 @@ class HabitProvider with ChangeNotifier {
       _habits = [];
       _errorMessage = null;
       _isLoading = false;
+      _streakDays = 0;
+      _totalActiveDays = 0;
       _selectedDay = DateTime.now();
     }
   }
@@ -49,6 +62,18 @@ class HabitProvider with ChangeNotifier {
     }
   }
 
+  Future<void> fetchUserStats([int? userId]) async {
+    final targetUserId = userId ?? _currentUserId;
+    if (targetUserId == null) return;
+
+    final stats = await _userApi.getUserStats(targetUserId);
+    if (stats != null) {
+      _streakDays = stats.streakDays;
+      _totalActiveDays = stats.totalActiveDays;
+      notifyListeners();
+    }
+  }
+
   Future<String?> fetchHabits([int? userId]) async {
     final targetUserId = userId ?? _currentUserId;
     if (targetUserId == null) return null;
@@ -58,11 +83,13 @@ class HabitProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final rawData = await HabitService.getHabits(
+      final result = await HabitService.getHabitsWithStats(
         userId: targetUserId,
         selectedDate: formattedSelectedDate,
       );
-      _habits = rawData.map(HabitItem.fromJson).toList();
+      _habits = result.habits.map(HabitItem.fromJson).toList();
+      _streakDays = result.streakDays;
+      _totalActiveDays = result.totalActiveDays;
       return null;
     } catch (e) {
       _errorMessage = 'Gagal memuat habit: $e';
@@ -86,6 +113,19 @@ class HabitProvider with ChangeNotifier {
     final isCurrentlyDone = item.status == HabitStatus.tercapai;
 
     try {
+      if (item.isShared) {
+        final timeStr = DateFormat('HH:mm:ss').format(DateTime.now());
+        final res = await _sharingService.checkinSharedHabit(
+          userId: targetUserId,
+          sharedHabitId: habitId,
+          logDate: formattedSelectedDate,
+          status: isCurrentlyDone ? 'belum_selesai' : 'tercapai',
+          completedAt: isCurrentlyDone ? null : timeStr,
+        );
+        if (!res.success) return res.message;
+        return await fetchHabits(targetUserId);
+      }
+
       final bool success;
       if (!isCurrentlyDone) {
         final timeStr = DateFormat('HH:mm:ss').format(DateTime.now());
@@ -118,11 +158,22 @@ class HabitProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void applyStats({required int streakDays, required int totalActiveDays}) {
+    if (_streakDays == streakDays && _totalActiveDays == totalActiveDays) {
+      return;
+    }
+    _streakDays = streakDays;
+    _totalActiveDays = totalActiveDays;
+    notifyListeners();
+  }
+
   void clear() {
     _currentUserId = null;
     _habits = [];
     _errorMessage = null;
     _isLoading = false;
+    _streakDays = 0;
+    _totalActiveDays = 0;
     _selectedDay = DateTime.now();
     notifyListeners();
   }

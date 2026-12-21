@@ -6,8 +6,15 @@ import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 class HabitService {
   static String get baseUrl => UserApiService.baseUrl;
 
-  /// 1. Ambil daftar habit berdasarkan tanggal terpilih
-  static Future<List<Map<String, dynamic>>> getHabits({
+  /// 1. Ambil daftar habit (personal + shared) beserta statistik streak
+  static Future<
+    ({
+      List<Map<String, dynamic>> habits,
+      int streakDays,
+      int totalActiveDays,
+    })
+  >
+  getHabitsWithStats({
     required int userId,
     required String selectedDate, // Format 'YYYY-MM-DD'
   }) async {
@@ -23,10 +30,35 @@ class HabitService {
 
     final data = jsonDecode(response.body);
     if (response.statusCode == 200 && data['status'] == 'success') {
-      return List<Map<String, dynamic>>.from(data['data'] ?? []);
+      final stats = data['stats'];
+      final streakDays = stats is Map
+          ? (stats['streak_days'] as num?)?.toInt() ?? 0
+          : 0;
+      final totalActiveDays = stats is Map
+          ? (stats['total_active_days'] as num?)?.toInt() ?? 0
+          : 0;
+      return (
+        habits: List<Map<String, dynamic>>.from(
+          (data['data'] as List?) ?? const [],
+        ),
+        streakDays: streakDays,
+        totalActiveDays: totalActiveDays,
+      );
     } else {
       throw Exception(data['message'] ?? 'Gagal mengambil data habit.');
     }
+  }
+
+  /// 1b. Ambil daftar habit berdasarkan tanggal terpilih
+  static Future<List<Map<String, dynamic>>> getHabits({
+    required int userId,
+    required String selectedDate, // Format 'YYYY-MM-DD'
+  }) async {
+    final res = await getHabitsWithStats(
+      userId: userId,
+      selectedDate: selectedDate,
+    );
+    return res.habits;
   }
 
   /// 2. Tambah habit baru

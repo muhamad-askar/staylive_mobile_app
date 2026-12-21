@@ -25,9 +25,15 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
-        ChangeNotifierProvider(
-          create: (_) => SharingGroupStore()..loadFromPreferences(),
+        ChangeNotifierProxyProvider<AuthProvider, SettingsProvider>(
+          create: (_) => SettingsProvider(),
+          update: (_, auth, settings) =>
+              (settings ?? SettingsProvider())..syncUser(auth.user?.id),
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, SharingGroupStore>(
+          create: (_) => SharingGroupStore(),
+          update: (_, auth, sharing) =>
+              (sharing ?? SharingGroupStore())..syncUser(auth.user?.id),
         ),
         ChangeNotifierProxyProvider<AuthProvider, HabitProvider>(
           create: (_) => HabitProvider(),

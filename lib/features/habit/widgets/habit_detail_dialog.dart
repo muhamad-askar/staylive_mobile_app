@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/core/services/habit_service.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/features/sharing/sharing_group_store.dart';
 
 import '../models/habit_item.dart';
 import 'habit_form_dialog.dart';
@@ -53,8 +54,14 @@ class HabitDetailDialog extends StatelessWidget {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Kebiasaan'),
-        content: Text('Apakah Anda yakin ingin menghapus "${habit.title}"?'),
+        title: Text(
+          habit.isShared ? 'Hapus Kebiasaan Bersama' : 'Hapus Kebiasaan',
+        ),
+        content: Text(
+          habit.isShared
+              ? 'Apakah Anda yakin ingin menghapus "${habit.title}" dari grup ${habit.groupName ?? ''}?'
+              : 'Apakah Anda yakin ingin menghapus "${habit.title}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -76,6 +83,25 @@ class HabitDetailDialog extends StatelessWidget {
     if (userId == null || habitId == null) return;
 
     try {
+      if (habit.isShared) {
+        final res = await context
+            .read<SharingGroupStore>()
+            .deleteSharedHabitRemote(
+              sharedHabitId: habitId,
+              selectedDate: _formattedSelectedDate,
+              userId: userId,
+            );
+        if (!context.mounted) return;
+        if (res.success) {
+          Navigator.pop(context);
+          onSuccess();
+        } else {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(res.message)));
+        }
+        return;
+      }
+
       final success = await HabitService.deleteHabit(
         habitId: habitId,
         userId: userId,
@@ -103,9 +129,9 @@ class HabitDetailDialog extends StatelessWidget {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'Detail Habit',
-            style: TextStyle(
+          Text(
+            habit.isShared ? 'Detail Kebiasaan Grup' : 'Detail Habit',
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: AppColors.textDark,
@@ -135,6 +161,35 @@ class HabitDetailDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (habit.isShared) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE0F2FE),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.groups_outlined,
+                    size: 16,
+                    color: AppColors.tealText,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    habit.groupName ?? 'Grup Berbagi',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.tealText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           const Text(
             'Nama Habit:',
             style: TextStyle(
@@ -247,7 +302,7 @@ class EditHabitDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HabitFormDialog(
-      dialogTitle: 'Edit Habit',
+      dialogTitle: habit.isShared ? 'Edit Kebiasaan Bersama' : 'Edit Habit',
       titleLabel: 'Nama Habit',
       descriptionLabel: 'Deskripsi (Opsional)',
       initialTitle: habit.title,
@@ -259,6 +314,26 @@ class EditHabitDialog extends StatelessWidget {
         final userId = context.read<AuthProvider>().user?.id;
         final habitId = int.tryParse(habit.id);
         if (userId == null || habitId == null) return false;
+
+        if (habit.isShared) {
+          final res = await context
+              .read<SharingGroupStore>()
+              .updateSharedHabitRemote(
+                sharedHabitId: habitId,
+                userId: userId,
+                title: result.title,
+                description: result.description,
+                startTime: result.startTime,
+                endTime: result.endTime,
+                endDate: result.isRecurring ? null : selectedDate,
+                selectedDate: selectedDate,
+              );
+          if (res.success) {
+            onSuccess();
+            return true;
+          }
+          throw Exception(res.message);
+        }
 
         final ok = await HabitService.editHabit(
           habitId: habitId,

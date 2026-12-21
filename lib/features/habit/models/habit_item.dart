@@ -11,6 +11,8 @@ class HabitItem {
   final String? endDate;
   final bool isRecurring;
   final bool isShared;
+  final int? groupId;
+  final String? groupName;
   HabitStatus status;
   String? completedAt;
 
@@ -25,6 +27,8 @@ class HabitItem {
     this.endDate,
     this.isRecurring = true,
     this.isShared = false,
+    this.groupId,
+    this.groupName,
     this.status = HabitStatus.belumSelesai,
     this.completedAt,
   });
@@ -42,6 +46,16 @@ class HabitItem {
     final startDateStr = _cleanNullable(json['start_date']);
     final descriptionStr = _cleanNullable(json['description']);
     final completedStr = _cleanNullable(json['completed_at']);
+    final groupNameStr = _cleanNullable(json['group_name']);
+
+    final rawGroupId = json['group_id'];
+    final parsedGroupId = rawGroupId is int
+        ? rawGroupId
+        : (rawGroupId != null ? int.tryParse(rawGroupId.toString()) : null);
+
+    final rawIsShared = json['is_shared'];
+    final isShared =
+        rawIsShared == true || rawIsShared == 1 || rawIsShared == '1';
 
     String rangeDisplay = '';
     if (startTimeStr.isNotEmpty && endTimeStr.isNotEmpty) {
@@ -67,6 +81,9 @@ class HabitItem {
       startDate: startDateStr,
       endDate: endDateStr,
       isRecurring: endDateStr == null,
+      isShared: isShared,
+      groupId: parsedGroupId,
+      groupName: groupNameStr,
       timeRange: rangeDisplay,
       status: parsedStatus,
       completedAt: completedStr,
