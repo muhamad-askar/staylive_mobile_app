@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/features/auth/register_screen.dart';
-
-import 'google_icon.dart';
+import 'package:staylive_mobile_app/features/auth/widgets/auth_form_fields.dart';
+import 'package:staylive_mobile_app/features/auth/widgets/auth_submit_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,9 +14,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   @override
@@ -42,7 +41,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final success = await authProvider.signInWithGoogle();
 
     if (!mounted) return;
-
     if (!success && authProvider.errorMessage != null) {
       debugPrint('LOGIN ERROR HP1: ${authProvider.errorMessage}');
       _showMessage(authProvider.errorMessage!);
@@ -87,8 +85,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-
-                // Judul & Tagline
                 const Text(
                   'StayLive',
                   style: TextStyle(
@@ -104,14 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w400,
                     color: AppColors.textMuted,
                     height: 1.4,
                   ),
                 ),
                 const SizedBox(height: 28),
-
-                // Kartu Form Login
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
@@ -127,217 +120,54 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Label & Field Email
-                      const Text(
-                        'Email',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.inputFill,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: TextField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textDark,
-                          ),
-                          decoration: const InputDecoration(
-                            hintText: 'nama@email.com',
-                            hintStyle: TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            prefixIcon: Icon(
-                              Icons.mail_outline_rounded,
-                              color: AppColors.textMuted,
-                              size: 20,
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 15),
-                          ),
-                        ),
+                      AuthTextField(
+                        label: 'Email',
+                        hintText: 'nama@email.com',
+                        prefixIcon: Icons.mail_outline_rounded,
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
                       ),
                       const SizedBox(height: 16),
-
-                      // Label & Field Kata Sandi
-                      const Text(
-                        'Kata Sandi',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.inputFill,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: TextField(
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _handleEmailLogin(),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textDark,
+                      AuthTextField(
+                        label: 'Kata Sandi',
+                        hintText: 'Masukkan kata sandi',
+                        prefixIcon: Icons.lock_outline_rounded,
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _handleEmailLogin(),
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
                           ),
-                          decoration: InputDecoration(
-                            hintText: 'Masukkan kata sandi',
-                            hintStyle: const TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.lock_outline_rounded,
-                              color: AppColors.textMuted,
-                              size: 20,
-                            ),
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: AppColors.textMuted,
-                                size: 20,
-                              ),
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 15,
-                            ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: AppColors.textMuted,
+                            size: 20,
                           ),
                         ),
                       ),
                       const SizedBox(height: 20),
-
-                      // Tombol Masuk ->
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: _handleEmailLogin,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryBlue,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(26),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Text(
-                                'Masuk',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward_rounded, size: 20),
-                            ],
-                          ),
-                        ),
+                      AuthPrimaryButton(
+                        label: 'Masuk',
+                        onPressed: _handleEmailLogin,
                       ),
                       const SizedBox(height: 20),
-
-                      // Divider "atau masuk dengan email"
-                      Row(
-                        children: const [
-                          Expanded(
-                            child: Divider(
-                              color: AppColors.dividerColor,
-                              thickness: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'atau',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                              color: AppColors.dividerColor,
-                              thickness: 1,
-                            ),
-                          ),
-                        ],
-                      ),
+                      const AuthDivider(),
                       const SizedBox(height: 18),
-
-                      // Tombol Lanjutkan dengan Google
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: isLoading ? null : _handleGoogleSignIn,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.inputFill,
-                            foregroundColor: AppColors.textDark,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(26),
-                            ),
-                          ),
-                          child: isLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.primaryBlue,
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: const [
-                                    GoogleLogoIcon(size: 20),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      'Lanjutkan dengan Google',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textDark,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
+                      GoogleAuthButton(
+                        label: 'Lanjutkan dengan Google',
+                        isLoading: isLoading,
+                        onPressed: _handleGoogleSignIn,
                       ),
-                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
                 const SizedBox(height: 24),
-
-                // Belum punya akun? Daftar sekarang
                 Wrap(
                   alignment: WrapAlignment.center,
                   children: [
@@ -349,13 +179,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const RegisterScreen(),
-                          ),
-                        );
-                      },
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const RegisterScreen(),
+                        ),
+                      ),
                       child: const Text(
                         'Daftar',
                         style: TextStyle(
@@ -367,7 +195,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
               ],
             ),
           ),

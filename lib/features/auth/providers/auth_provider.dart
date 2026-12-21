@@ -61,7 +61,7 @@ class AuthProvider with ChangeNotifier {
         await _syncAndRegisterPush(firebaseUser);
       }
     } catch (e) {
-      _errorMessage = 'Gagal memuat sesi login: ${e.toString()}';
+      _errorMessage = 'Gagal memuat sesi login: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -69,7 +69,7 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<bool> signInWithGoogle() async {
-    _setLoading(true);
+    _setLoading(true, clearError: true);
     try {
       final userCredential = await _authService.signInWithGoogle();
       final firebaseUser = userCredential?.user;
@@ -82,7 +82,7 @@ class AuthProvider with ChangeNotifier {
     } catch (e, st) {
       debugPrint('SYNC / SIGNIN ERROR: $e');
       debugPrint('$st');
-      _errorMessage = 'Gagal melakukan sign-in / sinkronisasi: ${e.toString()}';
+      _errorMessage = 'Gagal melakukan sign-in / sinkronisasi: $e';
     }
 
     _setLoading(false);
@@ -93,7 +93,7 @@ class AuthProvider with ChangeNotifier {
     final currentUser = _user;
     if (currentUser == null) return false;
 
-    _setLoading(true);
+    _setLoading(true, clearError: true);
     try {
       final success = await _apiService.updateProfile(
         firebaseUid: currentUser.firebaseUid,
@@ -105,11 +105,10 @@ class AuthProvider with ChangeNotifier {
         _user = currentUser.copyWith(name: name, birthDate: birthDate);
         _setLoading(false);
         return true;
-      } else {
-        _errorMessage = 'Gagal memperbarui profil.';
       }
+      _errorMessage = 'Gagal memperbarui profil.';
     } catch (e) {
-      _errorMessage = 'Gagal memperbarui profil: ${e.toString()}';
+      _errorMessage = 'Gagal memperbarui profil: $e';
     }
 
     _setLoading(false);
@@ -117,7 +116,7 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    _setLoading(true);
+    _setLoading(true, clearError: true);
     try {
       await _pushRegistrar.cancel();
       await _authService.signOut();
@@ -133,9 +132,9 @@ class AuthProvider with ChangeNotifier {
     super.dispose();
   }
 
-  void _setLoading(bool value) {
+  void _setLoading(bool value, {bool clearError = false}) {
     _isLoading = value;
-    if (!value) _errorMessage = null;
+    if (clearError) _errorMessage = null;
     notifyListeners();
   }
 }

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
-import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
-
-import 'google_icon.dart';
+import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/features/auth/widgets/auth_form_fields.dart';
+import 'package:staylive_mobile_app/features/auth/widgets/auth_submit_button.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -14,11 +13,10 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController =
-      TextEditingController();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -48,7 +46,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final success = await authProvider.signInWithGoogle();
 
     if (!mounted) return;
-
     if (!success && authProvider.errorMessage != null) {
       debugPrint('REGISTER ERROR GOOGLE: ${authProvider.errorMessage}');
       _showMessage(authProvider.errorMessage!);
@@ -78,7 +75,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    // TODO: Sambungkan ke fungsi register di AuthProvider
     _showMessage('Fitur Daftar email belum tersedia');
   }
 
@@ -103,9 +99,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     fit: BoxFit.cover,
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
                 const Text(
                   'Buat Akun',
                   style: TextStyle(
@@ -121,13 +115,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w400,
                     color: AppColors.textMuted,
                     height: 1.4,
                   ),
                 ),
                 const SizedBox(height: 28),
-
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(18, 20, 18, 22),
@@ -143,316 +135,85 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ],
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Label & Field Nama Lengkap
-                      const Text(
-                        'Nama Lengkap',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
+                      AuthTextField(
+                        label: 'Nama Lengkap',
+                        hintText: 'Masukkan nama lengkap',
+                        prefixIcon: Icons.person_outline_rounded,
+                        controller: _nameController,
+                        keyboardType: TextInputType.name,
+                        textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.inputFill,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: TextField(
-                          controller: _nameController,
-                          keyboardType: TextInputType.name,
-                          textInputAction: TextInputAction.next,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textDark,
+                      const SizedBox(height: 16),
+                      AuthTextField(
+                        label: 'Email',
+                        hintText: 'nama@email.com',
+                        prefixIcon: Icons.mail_outline_rounded,
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 16),
+                      AuthTextField(
+                        label: 'Kata Sandi',
+                        hintText: 'Minimal 6 karakter',
+                        prefixIcon: Icons.lock_outline_rounded,
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.next,
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
                           ),
-                          decoration: const InputDecoration(
-                            hintText: 'Masukkan nama lengkap',
-                            hintStyle: TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            prefixIcon: Icon(
-                              Icons.person_outline_rounded,
-                              color: AppColors.textMuted,
-                              size: 20,
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 15),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: AppColors.textMuted,
+                            size: 20,
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
-
-                      // Label & Field Email
-                      const Text(
-                        'Email',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.inputFill,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: TextField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textDark,
+                      AuthTextField(
+                        label: 'Konfirmasi Kata Sandi',
+                        hintText: 'Ulangi kata sandi',
+                        prefixIcon: Icons.lock_outline_rounded,
+                        controller: _confirmPasswordController,
+                        obscureText: _obscureConfirmPassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _handleEmailRegister(),
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(
+                            () => _obscureConfirmPassword =
+                                !_obscureConfirmPassword,
                           ),
-                          decoration: const InputDecoration(
-                            hintText: 'nama@email.com',
-                            hintStyle: TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            prefixIcon: Icon(
-                              Icons.mail_outline_rounded,
-                              color: AppColors.textMuted,
-                              size: 20,
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 15),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Label & Field Kata Sandi
-                      const Text(
-                        'Kata Sandi',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.inputFill,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: TextField(
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          textInputAction: TextInputAction.next,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textDark,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Minimal 6 karakter',
-                            hintStyle: const TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.lock_outline_rounded,
-                              color: AppColors.textMuted,
-                              size: 20,
-                            ),
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: AppColors.textMuted,
-                                size: 20,
-                              ),
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 15,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Label & Field Konfirmasi Kata Sandi
-                      const Text(
-                        'Konfirmasi Kata Sandi',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.inputFill,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: TextField(
-                          controller: _confirmPasswordController,
-                          obscureText: _obscureConfirmPassword,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _handleEmailRegister(),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textDark,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Ulangi kata sandi',
-                            hintStyle: const TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF94A3B8),
-                            ),
-                            prefixIcon: const Icon(
-                              Icons.lock_outline_rounded,
-                              color: AppColors.textMuted,
-                              size: 20,
-                            ),
-                            suffixIcon: IconButton(
-                              onPressed: () {
-                                setState(() {
-                                  _obscureConfirmPassword =
-                                      !_obscureConfirmPassword;
-                                });
-                              },
-                              icon: Icon(
-                                _obscureConfirmPassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: AppColors.textMuted,
-                                size: 20,
-                              ),
-                            ),
-                            border: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 15,
-                            ),
+                          icon: Icon(
+                            _obscureConfirmPassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: AppColors.textMuted,
+                            size: 20,
                           ),
                         ),
                       ),
                       const SizedBox(height: 20),
-
-                      // Tombol Daftar ->
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: _handleEmailRegister,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryBlue,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(26),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Text(
-                                'Daftar Akun',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward_rounded, size: 20),
-                            ],
-                          ),
-                        ),
+                      AuthPrimaryButton(
+                        label: 'Daftar Akun',
+                        onPressed: _handleEmailRegister,
                       ),
                       const SizedBox(height: 20),
-                      // Divider "atau"
-                      Row(
-                        children: const [
-                          Expanded(
-                            child: Divider(
-                              color: AppColors.dividerColor,
-                              thickness: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'atau',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                              color: AppColors.dividerColor,
-                              thickness: 1,
-                            ),
-                          ),
-                        ],
-                      ),
+                      const AuthDivider(),
                       const SizedBox(height: 18),
-
-                      // Tombol Daftar dengan Google
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: isLoading ? null : _handleGoogleSignUp,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.inputFill,
-                            foregroundColor: AppColors.textDark,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(26),
-                            ),
-                          ),
-                          child: isLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.primaryBlue,
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: const [
-                                    GoogleLogoIcon(size: 20),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      'Daftar dengan Google',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textDark,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
+                      GoogleAuthButton(
+                        label: 'Daftar dengan Google',
+                        isLoading: isLoading,
+                        onPressed: _handleGoogleSignUp,
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 24),
-
-                // Sudah punya akun? Masuk
                 Wrap(
                   alignment: WrapAlignment.center,
                   children: [
@@ -477,8 +238,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-
-                // Syarat & Ketentuan
                 const Text(
                   'Dengan mendaftar, kamu menyetujui Ketentuan Layanan &\nKebijakan Privasi StayLive.',
                   textAlign: TextAlign.center,

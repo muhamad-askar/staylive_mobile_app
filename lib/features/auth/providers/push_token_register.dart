@@ -10,21 +10,17 @@ class PushTokenRegistrar {
   final UserApiService _apiService;
   StreamSubscription<String>? _registeredSub;
 
-  PushTokenRegistrar({
-    required this._apiService,
-    FirebaseMessaging? messaging,
-  }) : _messaging = messaging ?? FirebaseMessaging.instance;
+  PushTokenRegistrar({required this._apiService, FirebaseMessaging? messaging})
+    : _messaging = messaging ?? FirebaseMessaging.instance;
 
-  Future<void> _syncInstallationIdToBackend(
-    int? userId,
-    String? installationId,
-  ) async {
-    if (userId == null || userId <= 0) return;
-    if (installationId == null || installationId.isEmpty) return;
+  Future<void> _syncToken(int? userId, String? token) async {
+    if (userId == null || userId <= 0 || token == null || token.isEmpty) {
+      return;
+    }
 
     final ok = await _apiService.updateFcmToken(
       userId: userId,
-      fcmToken: installationId,
+      fcmToken: token,
     );
     if (!ok) {
       debugPrint('FCM SYNC FAILED: gagal menyimpan token ke backend.');
@@ -37,15 +33,11 @@ class PushTokenRegistrar {
 
     try {
       await _messaging.requestPermission(alert: true, badge: true, sound: true);
+      await cancel();
 
-      await _registeredSub?.cancel();
       _registeredSub = _messaging.onRegistered.listen(
-        (installationId) {
-          _syncInstallationIdToBackend(getUserId() ?? userId, installationId);
-        },
-        onError: (err) {
-          debugPrint('FCM ON_REGISTERED ERROR: $err');
-        },
+        (token) => _syncToken(getUserId() ?? userId, token),
+        onError: (err) => debugPrint('FCM ON_REGISTERED ERROR: $err'),
       );
 
       await _messaging.register();
