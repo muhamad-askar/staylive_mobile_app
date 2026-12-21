@@ -1,33 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
-import 'package:staylive_mobile_app/core/constant/app_colors.dart';
-
-enum NotificationType { joinRequest, friendAccepted, wave }
-
-class AppNotificationItem {
-  final String id;
-  final int? requestId;
-  final NotificationType type;
-  final String categoryLabel;
-  final String handle;
-  final String? subtitleQuote;
-  final String? avatarUrl;
-  String? decisionStatus; // null: menunggu aksi, 'Diterima', 'Ditolak'
-
-  AppNotificationItem({
-    required this.id,
-    this.requestId,
-    required this.type,
-    required this.categoryLabel,
-    required this.handle,
-    this.subtitleQuote,
-    this.avatarUrl,
-    this.decisionStatus,
-  });
-}
+import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/features/notification/models/app_notification_item.dart';
+import 'package:staylive_mobile_app/features/notification/widgets/notification_card.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -37,6 +15,7 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  final _userApi = UserApiService();
   List<AppNotificationItem> notifications = [];
   bool _isLoading = true;
 
@@ -47,8 +26,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _fetchNotificationsFromApi() async {
-    final currentUser = context.read<AuthProvider>().user;
-    if (currentUser?.id == null) {
+    final userId = context.read<AuthProvider>().user?.id;
+    if (userId == null) {
       if (mounted) setState(() => _isLoading = false);
       return;
     }
@@ -56,57 +35,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final rawData = await UserApiService().getNotifications(currentUser!.id!);
+      final rawData = await _userApi.getNotifications(userId);
       if (!mounted) return;
 
       setState(() {
-        notifications = rawData.map((item) {
-          final typeStr = item['type']?.toString() ?? '';
-          final reqStatus = item['request_status']?.toString();
-          final actorName = item['actor_name']?.toString() ?? '';
-          final actorCode = item['actor_code']?.toString() ?? '';
-
-          NotificationType notifType = NotificationType.joinRequest;
-          String categoryLabel = 'PERMINTAAN PERTEMANAN';
-          String? subtitleQuote;
-
-          if (typeStr == 'pertemanan_diterima') {
-            notifType = NotificationType.friendAccepted;
-            categoryLabel = 'PERTEMANAN DITERIMA';
-            subtitleQuote = 'Menerima permintaan pertemananmu';
-          } else if (typeStr == 'sapaan') {
-            notifType = NotificationType.wave;
-            categoryLabel = 'SAPAAN TEMAN';
-            subtitleQuote = 'Menyapamu di StayLive';
-          }
-
-          String? decision;
-          if (reqStatus == 'diterima') {
-            decision = 'Diterima';
-          } else if (reqStatus == 'ditolak') {
-            decision = 'Ditolak';
-          }
-
-          final reqIdRaw = item['friend_request_id'];
-          final parsedReqId = reqIdRaw is int
-              ? reqIdRaw
-              : (reqIdRaw != null ? int.tryParse(reqIdRaw.toString()) : null);
-
-          final displayName = actorName.isNotEmpty
-              ? (actorCode.isNotEmpty ? '$actorName ($actorCode)' : actorName)
-              : (actorCode.isNotEmpty ? actorCode : 'Pengguna');
-
-          return AppNotificationItem(
-            id: item['id'].toString(),
-            requestId: parsedReqId,
-            type: notifType,
-            categoryLabel: categoryLabel,
-            handle: displayName,
-            subtitleQuote: subtitleQuote,
-            avatarUrl: item['actor_avatar_url']?.toString(),
-            decisionStatus: decision,
-          );
-        }).toList();
+        notifications = rawData
+            .map<AppNotificationItem>(
+              (item) => AppNotificationItem.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ),
+            )
+            .toList();
       });
     } catch (_) {
       // Abaikan error fetch awal
@@ -121,8 +60,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     AppNotificationItem item,
     String actionLabel,
   ) async {
-    final currentUser = context.read<AuthProvider>().user;
-    if (currentUser?.id == null || item.requestId == null) {
+    final userId = context.read<AuthProvider>().user?.id;
+    if (userId == null || item.requestId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Data permintaan pertemanan tidak valid.'),
@@ -133,8 +72,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
 
     final decision = actionLabel == 'Diterima' ? 'accept' : 'reject';
-    final res = await UserApiService().respondFriendRequest(
-      userId: currentUser!.id!,
+    final res = await _userApi.respondFriendRequest(
+      userId: userId,
       requestId: item.requestId!,
       decision: decision,
     );
@@ -215,165 +154,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                 itemCount: notifications.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 14),
-                itemBuilder: (context, index) {
-                  final item = notifications[index];
-                  return _buildNotificationCard(item);
-                },
-              ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationCard(AppNotificationItem item) {
-    final hasSubtitle =
-        item.subtitleQuote != null && item.subtitleQuote!.trim().isNotEmpty;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      decoration: BoxDecoration(
-        color: AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        crossAxisAlignment: hasSubtitle
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: hasSubtitle ? 4 : 0),
-            child: CircleAvatar(
-              radius: 25,
-              backgroundColor: AppColors.softBlueBg,
-              backgroundImage:
-                  (item.avatarUrl != null && item.avatarUrl!.isNotEmpty)
-                  ? NetworkImage(item.avatarUrl!)
-                  : null,
-              child: (item.avatarUrl == null || item.avatarUrl!.isEmpty)
-                  ? const Icon(
-                      Icons.person_outline_rounded,
-                      color: AppColors.primaryBlue,
-                      size: 25,
-                    )
-                  : null,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.categoryLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryBlue,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.handle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
-                  ),
-                ),
-                if (hasSubtitle) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    item.subtitleQuote!,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          if (item.decisionStatus != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: item.decisionStatus == 'Diterima'
-                    ? AppColors.primaryBlue.withValues(alpha: 0.12)
-                    : AppColors.neutralButtonBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                item.decisionStatus!,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: item.decisionStatus == 'Diterima'
-                      ? AppColors.primaryBlue
-                      : AppColors.textMuted,
+                itemBuilder: (context, index) => NotificationCard(
+                  item: notifications[index],
+                  onAction: (label) =>
+                      _handleAction(notifications[index], label),
                 ),
               ),
-            )
-          else if (item.type == NotificationType.joinRequest)
-            Padding(
-              padding: EdgeInsets.only(top: hasSubtitle ? 8 : 0),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: 38,
-                    child: ElevatedButton(
-                      onPressed: () => _handleAction(item, 'Diterima'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'Terima',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    height: 38,
-                    child: ElevatedButton(
-                      onPressed: () => _handleAction(item, 'Ditolak'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.neutralButtonBg,
-                        foregroundColor: AppColors.textMuted,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'Tolak',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
       ),
     );
   }
