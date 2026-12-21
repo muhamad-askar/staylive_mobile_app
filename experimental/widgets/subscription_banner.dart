@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:staylive_mobile_app/features/features.dart';
-import 'package:staylive_mobile_app/widgets/app_colors.dart';
+import '../features/subscription/premium_screen.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
 
 class PremiumBanner extends StatelessWidget {
   final Widget? destination;

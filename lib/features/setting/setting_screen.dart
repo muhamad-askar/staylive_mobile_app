@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:staylive_mobile_app/widgets/widgets.dart';
+import 'package:staylive_mobile_app/core/constant/app_colors.dart';
+import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
+import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -12,10 +14,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int navIndex = 3; // Aktif di tab Settings
   bool ringNotification = true;
   bool shareFavoritePlaces = true;
+  bool isPrivacyExpanded = false;
   String dndSchedule = 'Otomatis hening 22:00 – 06:00 WIB';
-  String visibleToOption = 'Hanya Teman Disetujui (Aktif)';
+
+  final Map<String, bool> privacyChecks = {
+    'Hanya Teman Disetujui (Aktif)': true,
+    'Anggota Grup BesokAja': false,
+    'Hanya Saya': false,
+  };
+
   String selectedLanguageCode = 'ID';
   String selectedLanguageLabel = 'Bahasa Indonesia (Utama)';
+
+  String get _privacySummary {
+    final active = privacyChecks.entries
+        .where((e) => e.value)
+        .map((e) => e.key)
+        .toList();
+    if (active.isEmpty) return 'Belum ada opsi dipilih';
+    return active.join(', ');
+  }
 
   Future<void> _selectDndSchedule() async {
     final options = [
@@ -61,53 +79,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (picked != null) {
       setState(() => dndSchedule = picked);
-    }
-  }
-
-  Future<void> _selectVisibleTo() async {
-    final options = [
-      'Hanya Teman Disetujui (Aktif)',
-      'Anggota Grup BesokAja',
-      'Hanya Saya',
-    ];
-
-    final picked = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        backgroundColor: Colors.white,
-        title: const Text(
-          'Terlihat Oleh',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: AppColors.textDark,
-          ),
-        ),
-        children: options
-            .map(
-              (opt) => SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, opt),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(
-                    opt,
-                    style: TextStyle(
-                      fontWeight: opt == visibleToOption
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                      color: opt == visibleToOption
-                          ? AppColors.primaryBlue
-                          : AppColors.textDark,
-                    ),
-                  ),
-                ),
-              ),
-            )
-            .toList(),
-      ),
-    );
-
-    if (picked != null) {
-      setState(() => visibleToOption = picked);
     }
   }
 
@@ -170,10 +141,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Banner Staylive Premium
-            const PremiumBanner(),
-            const SizedBox(height: 22),
-
             // Bagian Notifikasi
             const Row(
               children: [
@@ -221,7 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const CustomBottomNavBar(currentIndex: 3),
+      bottomNavigationBar: const CustomBottomNavBar(currentIndex: 2),
     );
   }
 
@@ -234,34 +201,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Notifikasi Berdering',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
-                  ),
-                ),
-                Switch(
-                  value: ringNotification,
-                  onChanged: (val) => setState(() => ringNotification = val),
-                  activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.primaryBlue,
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
           InkWell(
             onTap: _selectDndSchedule,
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(18),
-            ),
+            borderRadius: BorderRadius.circular(18),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               child: Row(
@@ -326,9 +268,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: Column(
         children: [
-          // Terlihat Oleh
+          // Kelola Privasi (Checkbox muncul saat diklik)
           InkWell(
-            onTap: _selectVisibleTo,
+            onTap: () =>
+                setState(() => isPrivacyExpanded = !isPrivacyExpanded),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -353,7 +296,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Terlihat Oleh',
+                          'Kelola Privasi',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -372,12 +315,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              visibleToOption,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.tealText,
+                            Expanded(
+                              child: Text(
+                                _privacySummary,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.tealText,
+                                ),
                               ),
                             ),
                           ],
@@ -385,104 +330,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
+                  Icon(
+                    isPrivacyExpanded
+                        ? Icons.expand_less_rounded
+                        : Icons.chevron_right_rounded,
                     color: AppColors.textMuted,
                   ),
                 ],
               ),
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-
-          // Kelola Daftar Akun Terhubung
-          InkWell(
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Membuka daftar akun terhubung'),
-                  backgroundColor: AppColors.primaryBlue,
-                ),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: const BoxDecoration(
-                      color: AppColors.iconCircleBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.groups_outlined,
-                      color: AppColors.textMuted,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Text(
-                      'Kelola Daftar Akun Terhubung',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textDark,
+          if (isPrivacyExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Column(
+                children: privacyChecks.entries
+                    .map(
+                      (entry) => CheckboxListTile(
+                        value: entry.value,
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setState(() {
+                            if (entry.key == 'Hanya Saya' && val) {
+                              for (final k in privacyChecks.keys) {
+                                privacyChecks[k] = k == 'Hanya Saya';
+                              }
+                            } else {
+                              privacyChecks[entry.key] = val;
+                              if (val) {
+                                privacyChecks['Hanya Saya'] = false;
+                              }
+                            }
+                          });
+                        },
+                        activeColor: AppColors.primaryBlue,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(
+                          entry.key,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textDark,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                ],
+                    )
+                    .toList(),
               ),
             ),
-          ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-
-          // Bagikan Tempat Favorit
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        'Bagikan Tempat Favorit',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Izinkan teman terhubung melihat tempat favorit Anda.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textMuted,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Switch(
-                  value: shareFavoritePlaces,
-                  onChanged: (val) => setState(() => shareFavoritePlaces = val),
-                  activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.primaryBlue,
-                ),
-              ],
-            ),
-          ),
           const Divider(height: 1, color: Color(0xFFF1F5F9)),
 
           // Bahasa Tampilan / Language
@@ -514,7 +410,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Bahasa Tampilan / Language',
+                          'Bahasa Tampilan',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
