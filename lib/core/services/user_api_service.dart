@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../models/user_model.dart';
+import '../../models/user_model.dart';
 
 class UserApiService {
   static const String baseUrl = 'http://192.168.1.8/backend_staylive';

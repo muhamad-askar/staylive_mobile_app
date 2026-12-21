@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-import '../models/user_model.dart';
-import '../services/auth_service.dart';
-import '../services/user_api_service.dart';
+import '../../models/user_model.dart';
+import '../../core/services/auth_service.dart';
+import '../../core/services/user_api_service.dart';
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
