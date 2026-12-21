@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:staylive_mobile_app/core/services/auth_service.dart';
+import 'package:staylive_mobile_app/core/services/preferences_service.dart';
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 import 'package:staylive_mobile_app/models/user_model.dart';
 
@@ -11,6 +12,7 @@ class AuthProvider with ChangeNotifier {
   final AuthService _authService;
   final UserApiService _apiService;
   final PushTokenRegistrar _pushRegistrar;
+  final PreferencesService _preferencesService;
 
   UserModel? _user;
   bool _isLoading = true;
@@ -21,8 +23,11 @@ class AuthProvider with ChangeNotifier {
     UserApiService? apiService,
     FirebaseMessaging? messaging,
     PushTokenRegistrar? pushRegistrar,
+    PreferencesService? preferencesService,
   }) : _authService = authService ?? AuthService(),
        _apiService = apiService ?? UserApiService(),
+       _preferencesService =
+           preferencesService ?? PreferencesService.instance,
        _pushRegistrar =
            pushRegistrar ??
            PushTokenRegistrar(
@@ -51,14 +56,29 @@ class AuthProvider with ChangeNotifier {
     final fallbackName = firebaseUser.displayName ?? 'Pengguna StayLive';
     final initialUser = _buildInitialUser(firebaseUser, fallbackName);
     _user = await _apiService.syncUser(initialUser, fallbackName: fallbackName);
+    await _preferencesService.setCachedUser(_user!);
     await _pushRegistrar.registerForUser(() => _user?.id);
   }
 
   Future<void> _checkCurrentUser() async {
     try {
       final firebaseUser = _authService.currentFirebaseUser;
-      if (firebaseUser != null) {
-        await _syncAndRegisterPush(firebaseUser);
+      if (firebaseUser == null) {
+        await _preferencesService.clearCachedUser();
+      } else {
+        final cachedUser = _preferencesService.getCachedUser();
+        if (cachedUser != null && cachedUser.firebaseUid == firebaseUser.uid) {
+          _user = cachedUser;
+        }
+        try {
+          await _syncAndRegisterPush(firebaseUser);
+        } catch (e) {
+          if (_user == null) {
+            _errorMessage = 'Gagal memuat sesi login: $e';
+          } else {
+            debugPrint('OFFLINE FALLBACK: menggunakan profil tersimpan ($e)');
+          }
+        }
       }
     } catch (e) {
       _errorMessage = 'Gagal memuat sesi login: $e';
@@ -103,6 +123,7 @@ class AuthProvider with ChangeNotifier {
 
       if (success) {
         _user = currentUser.copyWith(name: name, birthDate: birthDate);
+        await _preferencesService.setCachedUser(_user!);
         _setLoading(false);
         return true;
       }
@@ -122,6 +143,7 @@ class AuthProvider with ChangeNotifier {
       await _authService.signOut();
     } catch (_) {}
 
+    await _preferencesService.clearCachedUser();
     _user = null;
     _setLoading(false);
   }

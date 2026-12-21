@@ -1,15 +1,26 @@
 import 'package:flutter/foundation.dart';
+import 'package:staylive_mobile_app/core/services/preferences_service.dart';
 import 'package:staylive_mobile_app/features/sharing/models/sharing_models.dart';
 
 export 'models/sharing_models.dart';
 
 class SharingGroupStore extends ChangeNotifier {
-  SharingGroupStore._();
+  SharingGroupStore._({PreferencesService? preferencesService})
+    : _prefs = preferencesService;
+
   static final SharingGroupStore instance = SharingGroupStore._();
+
+  @visibleForTesting
+  factory SharingGroupStore.forTest(PreferencesService preferencesService) {
+    return SharingGroupStore._(preferencesService: preferencesService);
+  }
+
+  final PreferencesService? _prefs;
+  PreferencesService get _preferences => _prefs ?? PreferencesService.instance;
 
   String? pendingSelectedGroupId;
 
-  final List<SharingGroup> _groups = [
+  static List<SharingGroup> _defaultGroups() => [
     SharingGroup(
       id: 'besok-aja',
       name: 'BesokAja',
@@ -64,6 +75,21 @@ class SharingGroupStore extends ChangeNotifier {
     ),
   ];
 
+  final List<SharingGroup> _groups = _defaultGroups();
+
+  void loadFromPreferences() {
+    final saved = _preferences.getSharingGroups();
+    if (saved == null) return;
+    _groups
+      ..clear()
+      ..addAll(saved);
+    notifyListeners();
+  }
+
+  Future<void> _persistGroups() {
+    return _preferences.setSharingGroups(_groups);
+  }
+
   List<SharingGroup> get groups => List.unmodifiable(_groups);
 
   SharingGroup? findById(String? id) {
@@ -86,6 +112,7 @@ class SharingGroupStore extends ChangeNotifier {
     );
     _groups.insert(0, group);
     notifyListeners();
+    _persistGroups();
     return group;
   }
 
@@ -106,6 +133,7 @@ class SharingGroupStore extends ChangeNotifier {
       members: [...group.members, member],
     );
     notifyListeners();
+    _persistGroups();
     return true;
   }
 
@@ -115,5 +143,6 @@ class SharingGroupStore extends ChangeNotifier {
     final group = _groups[idx];
     _groups[idx] = group.copyWith(habits: [habit, ...group.habits]);
     notifyListeners();
+    _persistGroups();
   }
 }

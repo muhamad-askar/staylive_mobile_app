@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:staylive_mobile_app/core/constant/app_colors.dart';
+import 'package:staylive_mobile_app/core/services/preferences_service.dart';
 import 'package:staylive_mobile_app/core/widgets/app_bar.dart';
 import 'package:staylive_mobile_app/core/widgets/navigation_bar.dart';
 import 'package:staylive_mobile_app/features/setting/widgets/settings_dialogs.dart';
@@ -13,17 +14,23 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final PreferencesService _prefs = PreferencesService.instance;
+
   bool isPrivacyExpanded = false;
-  String dndSchedule = 'Otomatis hening 22:00 – 06:00 WIB';
+  late String dndSchedule;
+  late Map<String, bool> privacyChecks;
+  late String selectedLanguageCode;
+  late String selectedLanguageLabel;
 
-  final Map<String, bool> privacyChecks = {
-    'Hanya Teman Disetujui (Aktif)': true,
-    'Anggota Grup BesokAja': false,
-    'Hanya Saya': false,
-  };
-
-  String selectedLanguageCode = 'ID';
-  String selectedLanguageLabel = 'Bahasa Indonesia (Utama)';
+  @override
+  void initState() {
+    super.initState();
+    dndSchedule = _prefs.getDndSchedule();
+    privacyChecks = _prefs.getPrivacyChecks();
+    final lang = _prefs.getLanguage();
+    selectedLanguageCode = lang.code;
+    selectedLanguageLabel = lang.label;
+  }
 
   String get _privacySummary {
     final active = privacyChecks.entries
@@ -41,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (picked != null) {
       setState(() => dndSchedule = picked);
+      await _prefs.setDndSchedule(picked);
     }
   }
 
@@ -54,6 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         selectedLanguageCode = picked.code;
         selectedLanguageLabel = picked.label;
       });
+      await _prefs.setLanguage(code: picked.code, label: picked.label);
     }
   }
 
@@ -69,6 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (value) privacyChecks['Hanya Saya'] = false;
       }
     });
+    _prefs.setPrivacyChecks(privacyChecks);
   }
 
   @override

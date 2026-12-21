@@ -3,15 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
+import 'package:staylive_mobile_app/core/services/preferences_service.dart';
 import 'package:staylive_mobile_app/features/habit/habit_screen.dart';
 import 'package:staylive_mobile_app/features/auth/login_screen.dart';
 import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
+import 'package:staylive_mobile_app/features/sharing/sharing_group_store.dart';
 
 import 'firebase_options.dart'; // Impor firebase options
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID', null);
+  await PreferencesService.init();
+  SharingGroupStore.instance.loadFromPreferences();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(
