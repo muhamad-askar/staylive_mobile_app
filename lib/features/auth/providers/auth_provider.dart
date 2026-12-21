@@ -1,29 +1,34 @@
-import 'dart:async';
-
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:staylive_mobile_app/core/services/auth_service.dart';
+import 'package:staylive_mobile_app/core/services/user_api_service.dart';
+import 'package:staylive_mobile_app/models/user_model.dart';
 
-import '../../models/user_model.dart';
-import '../../core/services/auth_service.dart';
-import '../../core/services/user_api_service.dart';
+import 'push_token_register.dart';
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService;
   final UserApiService _apiService;
-  final FirebaseMessaging _messaging;
+  final PushTokenRegistrar _pushRegistrar;
 
   UserModel? _user;
   bool _isLoading = true;
   String? _errorMessage;
-  StreamSubscription<String>? _registeredSub;
 
   AuthProvider({
     AuthService? authService,
     UserApiService? apiService,
     FirebaseMessaging? messaging,
+    PushTokenRegistrar? pushRegistrar,
   }) : _authService = authService ?? AuthService(),
        _apiService = apiService ?? UserApiService(),
-       _messaging = messaging ?? FirebaseMessaging.instance {
+       _pushRegistrar =
+           pushRegistrar ??
+           PushTokenRegistrar(
+             apiService: apiService ?? UserApiService(),
+             messaging: messaging,
+           ) {
     _checkCurrentUser();
   }
 
@@ -32,63 +37,28 @@ class AuthProvider with ChangeNotifier {
   bool get isAuthenticated => _user != null;
   String? get errorMessage => _errorMessage;
 
-  Future<void> _syncInstallationIdToBackend(
-    int? userId,
-    String? installationId,
-  ) async {
-    if (userId == null || userId <= 0) return;
-    if (installationId == null || installationId.isEmpty) return;
-
-    final ok = await _apiService.updateFcmToken(
-      userId: userId,
-      fcmToken: installationId,
+  UserModel _buildInitialUser(User firebaseUser, String fallbackName) {
+    return UserModel(
+      firebaseUid: firebaseUser.uid,
+      email: firebaseUser.email ?? '',
+      name: fallbackName,
+      avatarUrl: firebaseUser.photoURL,
+      authProvider: 'google',
     );
-    if (!ok) {
-      debugPrint('FCM SYNC FAILED: gagal menyimpan token ke backend.');
-    }
   }
 
-  Future<void> _registerPushTarget(int? userId) async {
-    if (userId == null || userId <= 0) return;
-
-    try {
-      await _messaging.requestPermission(alert: true, badge: true, sound: true);
-
-      await _registeredSub?.cancel();
-      _registeredSub = _messaging.onRegistered.listen(
-        (installationId) {
-          _syncInstallationIdToBackend(_user?.id ?? userId, installationId);
-        },
-        onError: (err) {
-          debugPrint('FCM ON_REGISTERED ERROR: $err');
-        },
-      );
-
-      await _messaging.register();
-    } catch (e, st) {
-      debugPrint('FCM REGISTER ERROR: $e');
-      debugPrint('$st');
-    }
+  Future<void> _syncAndRegisterPush(User firebaseUser) async {
+    final fallbackName = firebaseUser.displayName ?? 'Pengguna StayLive';
+    final initialUser = _buildInitialUser(firebaseUser, fallbackName);
+    _user = await _apiService.syncUser(initialUser, fallbackName: fallbackName);
+    await _pushRegistrar.registerForUser(() => _user?.id);
   }
 
   Future<void> _checkCurrentUser() async {
     try {
       final firebaseUser = _authService.currentFirebaseUser;
       if (firebaseUser != null) {
-        final fallbackName = firebaseUser.displayName ?? 'Pengguna StayLive';
-        final initialUser = UserModel(
-          firebaseUid: firebaseUser.uid,
-          email: firebaseUser.email ?? '',
-          name: fallbackName,
-          avatarUrl: firebaseUser.photoURL,
-          authProvider: 'google',
-        );
-
-        _user = await _apiService.syncUser(
-          initialUser,
-          fallbackName: fallbackName,
-        );
-        await _registerPushTarget(_user?.id);
+        await _syncAndRegisterPush(firebaseUser);
       }
     } catch (e) {
       _errorMessage = 'Gagal memuat sesi login: ${e.toString()}';
@@ -105,21 +75,7 @@ class AuthProvider with ChangeNotifier {
       final firebaseUser = userCredential?.user;
 
       if (firebaseUser != null) {
-        final fallbackName = firebaseUser.displayName ?? 'Pengguna StayLive';
-        final initialUser = UserModel(
-          firebaseUid: firebaseUser.uid,
-          email: firebaseUser.email ?? '',
-          name: fallbackName,
-          avatarUrl: firebaseUser.photoURL,
-          authProvider: 'google',
-        );
-
-        _user = await _apiService.syncUser(
-          initialUser,
-          fallbackName: fallbackName,
-        );
-        await _registerPushTarget(_user?.id);
-
+        await _syncAndRegisterPush(firebaseUser);
         _setLoading(false);
         return true;
       }
@@ -163,8 +119,7 @@ class AuthProvider with ChangeNotifier {
   Future<void> signOut() async {
     _setLoading(true);
     try {
-      await _registeredSub?.cancel();
-      _registeredSub = null;
+      await _pushRegistrar.cancel();
       await _authService.signOut();
     } catch (_) {}
 
@@ -174,7 +129,7 @@ class AuthProvider with ChangeNotifier {
 
   @override
   void dispose() {
-    _registeredSub?.cancel();
+    _pushRegistrar.cancel();
     super.dispose();
   }
 

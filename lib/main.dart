@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:staylive_mobile_app/features/habit/habit_screen.dart';
 import 'package:staylive_mobile_app/features/auth/login_screen.dart';
-import 'package:staylive_mobile_app/features/auth/auth_provider.dart';
+import 'package:staylive_mobile_app/features/auth/providers/auth_provider.dart';
 
 import 'firebase_options.dart'; // Impor firebase options
 

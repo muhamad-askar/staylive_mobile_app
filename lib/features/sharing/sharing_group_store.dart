@@ -138,7 +138,7 @@ class SharingGroupStore extends ChangeNotifier {
   }
 
   SharingGroup createGroup({required String name, GroupMember? initialInvite}) {
-    final members = <GroupMember>[if (initialInvite != null) initialInvite];
+    final members = <GroupMember>[?initialInvite];
     final group = SharingGroup(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: name.trim(),
