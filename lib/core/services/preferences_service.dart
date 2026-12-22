@@ -15,6 +15,11 @@ class PreferencesService {
   static const String keyCachedNotificationsPrefix =
       'auth_cached_notifications';
   static const String keyCachedHabitsPrefix = 'auth_cached_habits';
+  static const String keyInternetAvailable = 'connection_internet_available';
+  static const String keyDatabaseAvailable = 'connection_database_available';
+  static const String keyLastApiErrorType = 'connection_last_api_error_type';
+  static const String keyLastApiErrorMessage =
+      'connection_last_api_error_message';
 
   static const String defaultDndSchedule = 'Otomatis hening 22:00 – 06:00 WIB';
   static const String defaultLanguageCode = 'ID';
@@ -140,6 +145,48 @@ class PreferencesService {
   }
 
   // ==========================================
+  // STATUS KONEKSI DAN DATABASE
+  // ==========================================
+
+  Future<bool> setInternetAvailable(bool isAvailable) async {
+    final prefs = await _ensurePrefs();
+    return prefs.setBool(keyInternetAvailable, isAvailable);
+  }
+
+  bool? isInternetAvailable() => _prefs?.getBool(keyInternetAvailable);
+
+  Future<bool> setDatabaseAvailable(bool isAvailable) async {
+    final prefs = await _ensurePrefs();
+    return prefs.setBool(keyDatabaseAvailable, isAvailable);
+  }
+
+  bool? isDatabaseAvailable() => _prefs?.getBool(keyDatabaseAvailable);
+
+  Future<bool> setLastApiError({
+    required String type,
+    required String message,
+  }) async {
+    final prefs = await _ensurePrefs();
+    final savedType = await prefs.setString(keyLastApiErrorType, type);
+    final savedMessage = await prefs.setString(keyLastApiErrorMessage, message);
+    return savedType && savedMessage;
+  }
+
+  ({String type, String message})? getLastApiError() {
+    final type = _prefs?.getString(keyLastApiErrorType);
+    final message = _prefs?.getString(keyLastApiErrorMessage);
+    if (type == null || message == null) return null;
+    return (type: type, message: message);
+  }
+
+  Future<bool> clearLastApiError() async {
+    final prefs = await _ensurePrefs();
+    final removedType = await prefs.remove(keyLastApiErrorType);
+    final removedMessage = await prefs.remove(keyLastApiErrorMessage);
+    return removedType && removedMessage;
+  }
+
+  // ==========================================
   // CACHE DATA SAAT OFFLINE
   // ==========================================
 
@@ -195,16 +242,10 @@ class PreferencesService {
     List<Map<String, dynamic>> habits,
   ) async {
     final prefs = await _ensurePrefs();
-    return prefs.setString(
-      _habitKey(userId, selectedDate),
-      jsonEncode(habits),
-    );
+    return prefs.setString(_habitKey(userId, selectedDate), jsonEncode(habits));
   }
 
-  List<Map<String, dynamic>>? getCachedHabits(
-    int userId,
-    String selectedDate,
-  ) {
+  List<Map<String, dynamic>>? getCachedHabits(int userId, String selectedDate) {
     final raw = _prefs?.getString(_habitKey(userId, selectedDate));
     if (raw == null || raw.isEmpty) return null;
     try {

@@ -23,7 +23,9 @@ class ApiClient {
           )
           .timeout(timeout);
     } catch (error) {
-      throw ApiException.fromTransport(error);
+      final apiError = ApiException.fromTransport(error);
+      await apiError.persist();
+      throw apiError;
     }
 
     dynamic body;
@@ -35,17 +37,24 @@ class ApiClient {
 
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
-        (body is Map && body['status'] != null && body['status'] != 'success')) {
-      throw ApiException.fromResponse(response, body);
+        (body is Map &&
+            body['status'] != null &&
+            body['status'] != 'success')) {
+      final apiError = ApiException.fromResponse(response, body);
+      await apiError.persist();
+      throw apiError;
     }
 
     if (body is! Map) {
-      throw const ApiException(
+      const apiError = ApiException(
         ApiErrorType.server,
         'Respons server tidak valid.',
       );
+      await apiError.persist();
+      throw apiError;
     }
 
+    await ApiException.persistSuccess();
     return Map<String, dynamic>.from(body);
   }
 }

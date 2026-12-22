@@ -72,6 +72,12 @@ class NotificationProvider with ChangeNotifier {
               ),
             )
             .toList();
+        if (e is ApiException) {
+          _errorMessage = '${e.message} Data tersimpan ditampilkan.';
+        } else {
+          _errorMessage =
+              'Gagal memuat data terbaru. Data tersimpan ditampilkan.';
+        }
       }
     } finally {
       _isLoading = false;

@@ -14,11 +14,9 @@ class FriendsProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  FriendsProvider({
-    UserApiService? userApi,
-    PreferencesService? preferences,
-  }) : _userApi = userApi ?? UserApiService(),
-       _preferences = preferences ?? PreferencesService.instance;
+  FriendsProvider({UserApiService? userApi, PreferencesService? preferences})
+    : _userApi = userApi ?? UserApiService(),
+      _preferences = preferences ?? PreferencesService.instance;
 
   List<FriendEntry> get friends => List.unmodifiable(_friends);
   List<dynamic> get rawFriends => List.unmodifiable(_rawFriends);
@@ -65,11 +63,16 @@ class FriendsProvider with ChangeNotifier {
         _rawFriends = cached;
         _friends = cached
             .map<FriendEntry>(
-              (entry) => FriendEntry.fromJson(
-                Map<String, dynamic>.from(entry as Map),
-              ),
+              (entry) =>
+                  FriendEntry.fromJson(Map<String, dynamic>.from(entry as Map)),
             )
             .toList();
+        if (e is ApiException) {
+          _errorMessage = '${e.message} Data tersimpan ditampilkan.';
+        } else {
+          _errorMessage =
+              'Gagal memuat data terbaru. Data tersimpan ditampilkan.';
+        }
         debugPrint(
           e is ApiException
               ? '${e.message} Menampilkan daftar teman tersimpan.'

@@ -102,6 +102,33 @@ void main() {
     });
   });
 
+  group('PreferencesService connection status', () {
+    test('persists internet, database, and last API error status', () async {
+      await prefsService.setInternetAvailable(false);
+      await prefsService.setDatabaseAvailable(false);
+      await prefsService.setLastApiError(
+        type: 'noInternet',
+        message: 'Tidak ada koneksi internet.',
+      );
+
+      expect(prefsService.isInternetAvailable(), isFalse);
+      expect(prefsService.isDatabaseAvailable(), isFalse);
+      expect(prefsService.getLastApiError()?.type, 'noInternet');
+      expect(
+        prefsService.getLastApiError()?.message,
+        'Tidak ada koneksi internet.',
+      );
+
+      await prefsService.setInternetAvailable(true);
+      await prefsService.setDatabaseAvailable(true);
+      await prefsService.clearLastApiError();
+
+      expect(prefsService.isInternetAvailable(), isTrue);
+      expect(prefsService.isDatabaseAvailable(), isTrue);
+      expect(prefsService.getLastApiError(), isNull);
+    });
+  });
+
   group('PreferencesService offline data cache', () {
     test('caches and restores habits, friends, and notifications', () async {
       await prefsService.setCachedFriends(42, [
@@ -137,55 +164,61 @@ void main() {
   });
 
   group('SharingGroupStore persistence', () {
-    test('persists created groups, invited members, and added habits', () async {
-      final store = SharingGroupStore.forTest(prefsService);
-      final group = store.createGroup(
-        name: 'Lari Pagi',
-        initialInvite: const GroupMember(
-          id: 'u-1',
-          name: 'Rina',
-          handle: '@rina',
-          completedTasks: 1,
-          totalTasks: 2,
-        ),
-      );
+    test(
+      'persists created groups, invited members, and added habits',
+      () async {
+        final store = SharingGroupStore.forTest(prefsService);
+        final group = store.createGroup(
+          name: 'Lari Pagi',
+          initialInvite: const GroupMember(
+            id: 'u-1',
+            name: 'Rina',
+            handle: '@rina',
+            completedTasks: 1,
+            totalTasks: 2,
+          ),
+        );
 
-      store.inviteMember(
-        groupId: group.id,
-        member: const GroupMember(
-          id: 'u-2',
-          name: 'Dika',
-          handle: '@dika',
-          completedTasks: 2,
-          totalTasks: 2,
-        ),
-      );
+        store.inviteMember(
+          groupId: group.id,
+          member: const GroupMember(
+            id: 'u-2',
+            name: 'Dika',
+            handle: '@dika',
+            completedTasks: 2,
+            totalTasks: 2,
+          ),
+        );
 
-      store.addHabit(
-        group.id,
-        const SharedHabit(
-          id: 'h-1',
-          title: 'Jogging 20 Menit',
-          timeRange: '06:00 - 06:20 WIB',
-          isHighlighted: true,
-        ),
-      );
+        store.addHabit(
+          group.id,
+          const SharedHabit(
+            id: 'h-1',
+            title: 'Jogging 20 Menit',
+            timeRange: '06:00 - 06:20 WIB',
+            isHighlighted: true,
+          ),
+        );
 
-      // Tunggu penyimpanan async selesai
-      await Future<void>.delayed(Duration.zero);
+        // Tunggu penyimpanan async selesai
+        await Future<void>.delayed(Duration.zero);
 
-      final reloadedStore = SharingGroupStore.forTest(prefsService);
-      reloadedStore.loadFromPreferences();
+        final reloadedStore = SharingGroupStore.forTest(prefsService);
+        reloadedStore.loadFromPreferences();
 
-      final restoredGroup = reloadedStore.findById(group.id);
-      expect(restoredGroup, isNotNull);
-      expect(restoredGroup!.name, 'Lari Pagi');
-      expect(restoredGroup.totalMembers, 3);
-      expect(restoredGroup.members.length, 2);
-      expect(restoredGroup.members.map((m) => m.name), containsAll(['Rina', 'Dika']));
-      expect(restoredGroup.habits.length, 1);
-      expect(restoredGroup.habits.first.title, 'Jogging 20 Menit');
-      expect(restoredGroup.habits.first.isHighlighted, isTrue);
-    });
+        final restoredGroup = reloadedStore.findById(group.id);
+        expect(restoredGroup, isNotNull);
+        expect(restoredGroup!.name, 'Lari Pagi');
+        expect(restoredGroup.totalMembers, 3);
+        expect(restoredGroup.members.length, 2);
+        expect(
+          restoredGroup.members.map((m) => m.name),
+          containsAll(['Rina', 'Dika']),
+        );
+        expect(restoredGroup.habits.length, 1);
+        expect(restoredGroup.habits.first.title, 'Jogging 20 Menit');
+        expect(restoredGroup.habits.first.isHighlighted, isTrue);
+      },
+    );
   });
 }

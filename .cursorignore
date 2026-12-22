@@ -1,0 +1,12 @@
+# Kredensial
+backend_ref/service-account.json
+service-account.json
+*.key
+*.pem
+
+# Folder build & cache Flutter / Dart
+.dart_tool/
+build/
+.idea/
+android/.gradle/
+android/app/build/

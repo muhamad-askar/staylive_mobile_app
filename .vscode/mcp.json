@@ -1,7 +1,7 @@
 {
   "servers": {
     "staylive": {
-      "command": "npx",
+      "command": "npx.cmd",
       "args": [
         "-y",
         "@modelcontextprotocol/server-filesystem",
