@@ -7,11 +7,16 @@ import 'api_client.dart';
 import 'api_error.dart';
 
 class UserApiService {
-  static const String baseUrl = 'http://192.168.1.8/backend_staylive';
+  static const String baseUrl = 'http://192.168.1.6/backend_staylive';
   final String apiBaseUrl;
   final ApiClient _api = const ApiClient();
 
   UserApiService({this.apiBaseUrl = baseUrl});
+
+  Never _throwNormalizedApiError(Object error) {
+    if (error is ApiException) throw error;
+    throw ApiException.fromTransport(error);
+  }
 
   /// Memanggil action 'sync_user' pada backend
   Future<UserModel> syncUser(
@@ -113,10 +118,10 @@ class UserApiService {
     int userId,
   ) async {
     try {
-      final body = await _api.postJson(
-        '$apiBaseUrl/api.php',
-        {'action': 'get_user_stats', 'user_id': userId},
-      );
+      final body = await _api.postJson('$apiBaseUrl/api.php', {
+        'action': 'get_user_stats',
+        'user_id': userId,
+      });
       final data = body['data'];
       if (data is Map) {
         return (
@@ -126,25 +131,23 @@ class UserApiService {
       }
       return null;
     } catch (error) {
-      if (error is ApiException) rethrow;
-      throw ApiException.fromTransport(error);
+      _throwNormalizedApiError(error);
     }
   }
 
   /// Ambil pengaturan user dari backend
   Future<Map<String, dynamic>?> getSettings(int userId) async {
     try {
-      final body = await _api.postJson(
-        '$apiBaseUrl/api.php',
-        {'action': 'get_settings', 'user_id': userId},
-      );
+      final body = await _api.postJson('$apiBaseUrl/api.php', {
+        'action': 'get_settings',
+        'user_id': userId,
+      });
       if (body['data'] is Map) {
         return Map<String, dynamic>.from(body['data'] as Map);
       }
       return null;
     } catch (error) {
-      if (error is ApiException) rethrow;
-      throw ApiException.fromTransport(error);
+      _throwNormalizedApiError(error);
     }
   }
 
@@ -208,14 +211,13 @@ class UserApiService {
 
   Future<List<dynamic>> getNotifications(int userId) async {
     try {
-      final body = await _api.postJson(
-        '$apiBaseUrl/api.php',
-        {'action': 'get_notifications', 'user_id': userId},
-      );
+      final body = await _api.postJson('$apiBaseUrl/api.php', {
+        'action': 'get_notifications',
+        'user_id': userId,
+      });
       return List<dynamic>.from((body['data'] as List?) ?? []);
     } catch (error) {
-      if (error is ApiException) rethrow;
-      throw ApiException.fromTransport(error);
+      _throwNormalizedApiError(error);
     }
   }
 
@@ -268,14 +270,13 @@ class UserApiService {
 
   Future<List<dynamic>> getFriends(int userId) async {
     try {
-      final body = await _api.postJson(
-        '$apiBaseUrl/api.php',
-        {'action': 'get_friends', 'user_id': userId},
-      );
+      final body = await _api.postJson('$apiBaseUrl/api.php', {
+        'action': 'get_friends',
+        'user_id': userId,
+      });
       return List<dynamic>.from((body['data'] as List?) ?? []);
     } catch (error) {
-      if (error is ApiException) rethrow;
-      throw ApiException.fromTransport(error);
+      _throwNormalizedApiError(error);
     }
   }
 

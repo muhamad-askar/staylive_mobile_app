@@ -1,4 +1,5 @@
 import 'api_client.dart';
+
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 
 class SharingService {
@@ -9,16 +10,38 @@ class SharingService {
   final ApiClient _api = const ApiClient();
 
   Future<Map<String, dynamic>> _post(Map<String, dynamic> payload) async {
-    final decoded = await _api.postJson(
-      '$apiBaseUrl/api.php',
-      payload,
-    );
+    final decoded = await _api.postJson('$apiBaseUrl/api.php', payload);
     return decoded;
   }
 
   bool _isOk(Map<String, dynamic> body) {
     return body['status'] == 'success';
   }
+
+  ({bool success, String message, Map<String, dynamic>? group})
+  _groupFailure() =>
+      (success: false, message: 'Gagal terhubung ke server.', group: null);
+
+  ({bool success, String message, String? mode}) _modeFailure() =>
+      (success: false, message: 'Gagal terhubung ke server.', mode: null);
+
+  ({
+    bool success,
+    String message,
+    Map<String, dynamic>? group,
+    int? streakDays,
+    int? totalActiveDays,
+  })
+  _checkinFailure() => (
+    success: false,
+    message: 'Gagal terhubung ke server.',
+    group: null,
+    streakDays: null,
+    totalActiveDays: null,
+  );
+
+  ({bool success, String message, int remindedCount}) _reminderFailure() =>
+      (success: false, message: 'Gagal terhubung ke server.', remindedCount: 0);
 
   Future<List<Map<String, dynamic>>> getGroups({
     required int userId,
@@ -60,17 +83,16 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Grup berhasil dibuat' : 'Gagal membuat grup.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok ? 'Grup berhasil dibuat' : 'Gagal membuat grup.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-      );
+      return _groupFailure();
     }
   }
 
@@ -92,17 +114,16 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Grup diperbarui' : 'Gagal memperbarui grup.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok ? 'Grup diperbarui' : 'Gagal memperbarui grup.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-      );
+      return _groupFailure();
     }
   }
 
@@ -119,15 +140,13 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Berhasil' : 'Gagal memproses grup.')).toString(),
+        message:
+            (body['message'] ?? (ok ? 'Berhasil' : 'Gagal memproses grup.'))
+                .toString(),
         mode: body['mode']?.toString(),
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        mode: null,
-      );
+      return _modeFailure();
     }
   }
 
@@ -149,17 +168,16 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Teman diundang' : 'Gagal mengundang teman.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok ? 'Teman diundang' : 'Gagal mengundang teman.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-      );
+      return _groupFailure();
     }
   }
 
@@ -181,17 +199,16 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Anggota dihapus' : 'Gagal menghapus anggota.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok ? 'Anggota dihapus' : 'Gagal menghapus anggota.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-      );
+      return _groupFailure();
     }
   }
 
@@ -223,17 +240,18 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Kebiasaan ditambahkan' : 'Gagal menambah kebiasaan bersama.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok
+                        ? 'Kebiasaan ditambahkan'
+                        : 'Gagal menambah kebiasaan bersama.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-      );
+      return _groupFailure();
     }
   }
 
@@ -263,17 +281,18 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Kebiasaan diperbarui' : 'Gagal memperbarui kebiasaan bersama.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok
+                        ? 'Kebiasaan diperbarui'
+                        : 'Gagal memperbarui kebiasaan bersama.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-      );
+      return _groupFailure();
     }
   }
 
@@ -293,17 +312,18 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Kebiasaan dihapus' : 'Gagal menghapus kebiasaan bersama.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok
+                        ? 'Kebiasaan dihapus'
+                        : 'Gagal menghapus kebiasaan bersama.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-      );
+      return _groupFailure();
     }
   }
 
@@ -336,7 +356,12 @@ class SharingService {
       final stats = body['stats'];
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Check-in diperbarui' : 'Gagal memperbarui check-in.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok
+                        ? 'Check-in diperbarui'
+                        : 'Gagal memperbarui check-in.'))
+                .toString(),
         group: ok && body['data'] is Map
             ? Map<String, dynamic>.from(body['data'] as Map)
             : null,
@@ -348,13 +373,7 @@ class SharingService {
             : null,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        group: null,
-        streakDays: null,
-        totalActiveDays: null,
-      );
+      return _checkinFailure();
     }
   }
 
@@ -374,15 +393,14 @@ class SharingService {
       final ok = _isOk(body);
       return (
         success: ok,
-        message: (body['message'] ?? (ok ? 'Pengingat dikirim' : 'Gagal mengirim pengingat.')).toString(),
+        message:
+            (body['message'] ??
+                    (ok ? 'Pengingat dikirim' : 'Gagal mengirim pengingat.'))
+                .toString(),
         remindedCount: (body['reminded_count'] as num?)?.toInt() ?? 0,
       );
     } catch (_) {
-      return (
-        success: false,
-        message: 'Gagal terhubung ke server.',
-        remindedCount: 0,
-      );
+      return _reminderFailure();
     }
   }
 }

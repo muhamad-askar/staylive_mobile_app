@@ -47,7 +47,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!mounted) return;
     if (!success && authProvider.errorMessage != null) {
-      debugPrint('REGISTER ERROR GOOGLE: ${authProvider.errorMessage}');
       _showMessage(authProvider.errorMessage!);
     }
   }

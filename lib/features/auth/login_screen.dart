@@ -42,7 +42,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
     if (!success && authProvider.errorMessage != null) {
-      debugPrint('LOGIN ERROR HP1: ${authProvider.errorMessage}');
       _showMessage(authProvider.errorMessage!);
     }
   }

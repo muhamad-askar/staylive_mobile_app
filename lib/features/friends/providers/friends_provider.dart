@@ -73,11 +73,6 @@ class FriendsProvider with ChangeNotifier {
           _errorMessage =
               'Gagal memuat data terbaru. Data tersimpan ditampilkan.';
         }
-        debugPrint(
-          e is ApiException
-              ? '${e.message} Menampilkan daftar teman tersimpan.'
-              : 'Menampilkan daftar teman tersimpan.',
-        );
       }
     } finally {
       _isLoading = false;

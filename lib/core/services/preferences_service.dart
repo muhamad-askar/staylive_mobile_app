@@ -55,6 +55,24 @@ class PreferencesService {
     return _prefs ??= await SharedPreferences.getInstance();
   }
 
+  Map<String, dynamic>? _decodeObject(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  List<dynamic>? _decodeList(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) return decoded;
+    } catch (_) {}
+    return null;
+  }
+
   // ==========================================
   // PENGATURAN (SETTINGS)
   // ==========================================
@@ -121,16 +139,8 @@ class PreferencesService {
   UserModel? getCachedUser() {
     final raw = _prefs?.getString(keyCachedUser);
     if (raw == null || raw.isEmpty) return null;
-
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        return UserModel.fromJson(decoded);
-      }
-    } catch (_) {
-      // Abaikan cache rusak
-    }
-
+    final decoded = _decodeObject(raw);
+    if (decoded != null) return UserModel.fromJson(decoded);
     return null;
   }
 
@@ -202,12 +212,7 @@ class PreferencesService {
 
   List<dynamic>? getCachedFriends(int userId) {
     final raw = _prefs?.getString(_userKey(keyCachedFriendsPrefix, userId));
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) return decoded;
-    } catch (_) {}
-    return null;
+    return raw == null || raw.isEmpty ? null : _decodeList(raw);
   }
 
   Future<bool> setCachedNotifications(
@@ -225,12 +230,7 @@ class PreferencesService {
     final raw = _prefs?.getString(
       _userKey(keyCachedNotificationsPrefix, userId),
     );
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) return decoded;
-    } catch (_) {}
-    return null;
+    return raw == null || raw.isEmpty ? null : _decodeList(raw);
   }
 
   String _habitKey(int userId, String selectedDate) =>
@@ -248,16 +248,11 @@ class PreferencesService {
   List<Map<String, dynamic>>? getCachedHabits(int userId, String selectedDate) {
     final raw = _prefs?.getString(_habitKey(userId, selectedDate));
     if (raw == null || raw.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        return decoded
-            .whereType<Map>()
-            .map((item) => Map<String, dynamic>.from(item))
-            .toList();
-      }
-    } catch (_) {}
-    return null;
+    final decoded = _decodeList(raw);
+    return decoded
+        ?.whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   // ==========================================
@@ -267,20 +262,11 @@ class PreferencesService {
   List<SharingGroup>? getSharingGroups() {
     final raw = _prefs?.getString(keySharingGroups);
     if (raw == null || raw.isEmpty) return null;
-
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        return decoded
-            .whereType<Map>()
-            .map((e) => SharingGroup.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-    } catch (_) {
-      // Gunakan data default jika cache rusak
-    }
-
-    return null;
+    final decoded = _decodeList(raw);
+    return decoded
+        ?.whereType<Map>()
+        .map((e) => SharingGroup.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
   Future<bool> setSharingGroups(List<SharingGroup> groups) async {
