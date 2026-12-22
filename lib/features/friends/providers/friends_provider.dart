@@ -1,21 +1,29 @@
 import 'package:flutter/foundation.dart';
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
+import 'package:staylive_mobile_app/core/services/preferences_service.dart';
+import 'package:staylive_mobile_app/core/services/api_error.dart';
 import 'package:staylive_mobile_app/features/friends/models/friend_entry.dart';
 
 class FriendsProvider with ChangeNotifier {
   final UserApiService _userApi;
+  final PreferencesService _preferences;
 
   int? _currentUserId;
   List<FriendEntry> _friends = [];
   List<dynamic> _rawFriends = [];
   bool _isLoading = false;
+  String? _errorMessage;
 
-  FriendsProvider({UserApiService? userApi})
-    : _userApi = userApi ?? UserApiService();
+  FriendsProvider({
+    UserApiService? userApi,
+    PreferencesService? preferences,
+  }) : _userApi = userApi ?? UserApiService(),
+       _preferences = preferences ?? PreferencesService.instance;
 
   List<FriendEntry> get friends => List.unmodifiable(_friends);
   List<dynamic> get rawFriends => List.unmodifiable(_rawFriends);
   bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
   /// Menyelaraskan state saat user login/logout tanpa memanggil `notifyListeners`
   /// di dalam fase build `ProxyProvider`.
@@ -26,6 +34,7 @@ class FriendsProvider with ChangeNotifier {
       _friends = [];
       _rawFriends = [];
       _isLoading = false;
+      _errorMessage = null;
     }
   }
 
@@ -34,6 +43,7 @@ class FriendsProvider with ChangeNotifier {
     if (targetUserId == null) return;
 
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -45,8 +55,27 @@ class FriendsProvider with ChangeNotifier {
                 FriendEntry.fromJson(Map<String, dynamic>.from(entry as Map)),
           )
           .toList();
-    } catch (_) {
-      // Abaikan error fetch awal
+      await _preferences.setCachedFriends(targetUserId, rawData);
+    } catch (e) {
+      _errorMessage = e is ApiException
+          ? e.message
+          : 'Gagal memuat daftar teman.';
+      final cached = _preferences.getCachedFriends(targetUserId);
+      if (cached != null) {
+        _rawFriends = cached;
+        _friends = cached
+            .map<FriendEntry>(
+              (entry) => FriendEntry.fromJson(
+                Map<String, dynamic>.from(entry as Map),
+              ),
+            )
+            .toList();
+        debugPrint(
+          e is ApiException
+              ? '${e.message} Menampilkan daftar teman tersimpan.'
+              : 'Menampilkan daftar teman tersimpan.',
+        );
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -103,6 +132,7 @@ class FriendsProvider with ChangeNotifier {
     _friends = [];
     _rawFriends = [];
     _isLoading = false;
+    _errorMessage = null;
     notifyListeners();
   }
 }

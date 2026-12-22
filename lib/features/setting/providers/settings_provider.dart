@@ -56,37 +56,42 @@ class SettingsProvider with ChangeNotifier {
     final targetUserId = userId ?? _currentUserId;
     if (targetUserId == null) return;
 
-    final remote = await _userApi.getSettings(targetUserId);
-    if (remote == null) return;
+    try {
+      final remote = await _userApi.getSettings(targetUserId);
+      if (remote == null) return;
 
-    final dnd = remote['dnd_schedule']?.toString();
-    if (dnd != null && dnd.isNotEmpty) {
-      _dndSchedule = dnd;
-      await _prefs.setDndSchedule(dnd);
-    }
-
-    final rawPrivacy = remote['privacy_checks'];
-    if (rawPrivacy is Map) {
-      final merged = Map<String, bool>.from(
-        PreferencesService.defaultPrivacyChecks,
-      );
-      for (final key in merged.keys) {
-        final v = rawPrivacy[key];
-        if (v is bool) merged[key] = v;
+      final dnd = remote['dnd_schedule']?.toString();
+      if (dnd != null && dnd.isNotEmpty) {
+        _dndSchedule = dnd;
+        await _prefs.setDndSchedule(dnd);
       }
-      _privacyChecks = merged;
-      await _prefs.setPrivacyChecks(merged);
-    }
 
-    final code = remote['language_code']?.toString();
-    final label = remote['language_label']?.toString();
-    if (code != null && label != null && code.isNotEmpty && label.isNotEmpty) {
-      _selectedLanguageCode = code;
-      _selectedLanguageLabel = label;
-      await _prefs.setLanguage(code: code, label: label);
-    }
+      final rawPrivacy = remote['privacy_checks'];
+      if (rawPrivacy is Map) {
+        final merged = Map<String, bool>.from(
+          PreferencesService.defaultPrivacyChecks,
+        );
+        for (final key in merged.keys) {
+          final v = rawPrivacy[key];
+          if (v is bool) merged[key] = v;
+        }
+        _privacyChecks = merged;
+        await _prefs.setPrivacyChecks(merged);
+      }
 
-    notifyListeners();
+      final code = remote['language_code']?.toString();
+      final label = remote['language_label']?.toString();
+      if (code != null && label != null && code.isNotEmpty && label.isNotEmpty) {
+        _selectedLanguageCode = code;
+        _selectedLanguageLabel = label;
+        await _prefs.setLanguage(code: code, label: label);
+      }
+
+      notifyListeners();
+    } catch (_) {
+      // Keep the locally cached settings already loaded by _load().
+      notifyListeners();
+    }
   }
 
   Future<void> _pushSettingsToBackend() async {

@@ -1,6 +1,4 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
+import 'api_client.dart';
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 
 class SharingService {
@@ -8,27 +6,18 @@ class SharingService {
 
   SharingService({String? apiBaseUrl})
     : apiBaseUrl = apiBaseUrl ?? UserApiService.baseUrl;
+  final ApiClient _api = const ApiClient();
 
   Future<Map<String, dynamic>> _post(Map<String, dynamic> payload) async {
-    final response = await http.post(
-      Uri.parse('$apiBaseUrl/api.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(payload),
+    final decoded = await _api.postJson(
+      '$apiBaseUrl/api.php',
+      payload,
     );
-    final decoded = jsonDecode(response.body);
-    if (decoded is Map<String, dynamic>) {
-      return {'_statusCode': response.statusCode, ...decoded};
-    }
-    return {
-      '_statusCode': response.statusCode,
-      'status': 'error',
-      'message': 'Respons server tidak valid.',
-    };
+    return decoded;
   }
 
   bool _isOk(Map<String, dynamic> body) {
-    final code = body['_statusCode'] as int? ?? 500;
-    return code >= 200 && code < 300 && body['status'] == 'success';
+    return body['status'] == 'success';
   }
 
   Future<List<Map<String, dynamic>>> getGroups({

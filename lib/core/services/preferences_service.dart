@@ -11,6 +11,10 @@ class PreferencesService {
   static const String keyLanguageLabel = 'settings_language_label';
   static const String keyCachedUser = 'auth_cached_user';
   static const String keySharingGroups = 'sharing_groups';
+  static const String keyCachedFriendsPrefix = 'auth_cached_friends';
+  static const String keyCachedNotificationsPrefix =
+      'auth_cached_notifications';
+  static const String keyCachedHabitsPrefix = 'auth_cached_habits';
 
   static const String defaultDndSchedule = 'Otomatis hening 22:00 – 06:00 WIB';
   static const String defaultLanguageCode = 'ID';
@@ -133,6 +137,86 @@ class PreferencesService {
   Future<bool> clearCachedUser() async {
     final prefs = await _ensurePrefs();
     return prefs.remove(keyCachedUser);
+  }
+
+  // ==========================================
+  // CACHE DATA SAAT OFFLINE
+  // ==========================================
+
+  String _userKey(String prefix, int userId) => '$prefix:$userId';
+
+  Future<bool> setCachedFriends(int userId, List<dynamic> friends) async {
+    final prefs = await _ensurePrefs();
+    return prefs.setString(
+      _userKey(keyCachedFriendsPrefix, userId),
+      jsonEncode(friends),
+    );
+  }
+
+  List<dynamic>? getCachedFriends(int userId) {
+    final raw = _prefs?.getString(_userKey(keyCachedFriendsPrefix, userId));
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) return decoded;
+    } catch (_) {}
+    return null;
+  }
+
+  Future<bool> setCachedNotifications(
+    int userId,
+    List<dynamic> notifications,
+  ) async {
+    final prefs = await _ensurePrefs();
+    return prefs.setString(
+      _userKey(keyCachedNotificationsPrefix, userId),
+      jsonEncode(notifications),
+    );
+  }
+
+  List<dynamic>? getCachedNotifications(int userId) {
+    final raw = _prefs?.getString(
+      _userKey(keyCachedNotificationsPrefix, userId),
+    );
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) return decoded;
+    } catch (_) {}
+    return null;
+  }
+
+  String _habitKey(int userId, String selectedDate) =>
+      '$keyCachedHabitsPrefix:$userId:$selectedDate';
+
+  Future<bool> setCachedHabits(
+    int userId,
+    String selectedDate,
+    List<Map<String, dynamic>> habits,
+  ) async {
+    final prefs = await _ensurePrefs();
+    return prefs.setString(
+      _habitKey(userId, selectedDate),
+      jsonEncode(habits),
+    );
+  }
+
+  List<Map<String, dynamic>>? getCachedHabits(
+    int userId,
+    String selectedDate,
+  ) {
+    final raw = _prefs?.getString(_habitKey(userId, selectedDate));
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      }
+    } catch (_) {}
+    return null;
   }
 
   // ==========================================

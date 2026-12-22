@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "staylive": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "D:\\1askrhbtlh\\projects\\staylive_mobile_app",
+        "D:\\1askrhbtlh\\properties\\laragon\\www\\backend_staylive"
+      ]
+    }
+  }
+}

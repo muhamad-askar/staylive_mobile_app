@@ -3,10 +3,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../models/user_model.dart';
+import 'api_client.dart';
+import 'api_error.dart';
 
 class UserApiService {
   static const String baseUrl = 'http://192.168.1.8/backend_staylive';
   final String apiBaseUrl;
+  final ApiClient _api = const ApiClient();
 
   UserApiService({this.apiBaseUrl = baseUrl});
 
@@ -110,44 +113,38 @@ class UserApiService {
     int userId,
   ) async {
     try {
-      final response = await http.post(
-        Uri.parse('$apiBaseUrl/api.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'action': 'get_user_stats', 'user_id': userId}),
+      final body = await _api.postJson(
+        '$apiBaseUrl/api.php',
+        {'action': 'get_user_stats', 'user_id': userId},
       );
-      final body = jsonDecode(response.body);
-      if (response.statusCode == 200 && body['status'] == 'success') {
-        final data = body['data'];
-        if (data is Map) {
-          return (
-            totalActiveDays: (data['total_active_days'] as num?)?.toInt() ?? 0,
-            streakDays: (data['streak_days'] as num?)?.toInt() ?? 0,
-          );
-        }
+      final data = body['data'];
+      if (data is Map) {
+        return (
+          totalActiveDays: (data['total_active_days'] as num?)?.toInt() ?? 0,
+          streakDays: (data['streak_days'] as num?)?.toInt() ?? 0,
+        );
       }
       return null;
-    } catch (_) {
-      return null;
+    } catch (error) {
+      if (error is ApiException) rethrow;
+      throw ApiException.fromTransport(error);
     }
   }
 
   /// Ambil pengaturan user dari backend
   Future<Map<String, dynamic>?> getSettings(int userId) async {
     try {
-      final response = await http.post(
-        Uri.parse('$apiBaseUrl/api.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'action': 'get_settings', 'user_id': userId}),
+      final body = await _api.postJson(
+        '$apiBaseUrl/api.php',
+        {'action': 'get_settings', 'user_id': userId},
       );
-      final body = jsonDecode(response.body);
-      if (response.statusCode == 200 &&
-          body['status'] == 'success' &&
-          body['data'] is Map) {
+      if (body['data'] is Map) {
         return Map<String, dynamic>.from(body['data'] as Map);
       }
       return null;
-    } catch (_) {
-      return null;
+    } catch (error) {
+      if (error is ApiException) rethrow;
+      throw ApiException.fromTransport(error);
     }
   }
 
@@ -211,18 +208,14 @@ class UserApiService {
 
   Future<List<dynamic>> getNotifications(int userId) async {
     try {
-      final response = await http.post(
-        Uri.parse('$apiBaseUrl/api.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'action': 'get_notifications', 'user_id': userId}),
+      final body = await _api.postJson(
+        '$apiBaseUrl/api.php',
+        {'action': 'get_notifications', 'user_id': userId},
       );
-      final body = jsonDecode(response.body);
-      if (response.statusCode == 200 && body['status'] == 'success') {
-        return List<dynamic>.from((body['data'] as List?) ?? []);
-      }
-      return [];
-    } catch (_) {
-      return [];
+      return List<dynamic>.from((body['data'] as List?) ?? []);
+    } catch (error) {
+      if (error is ApiException) rethrow;
+      throw ApiException.fromTransport(error);
     }
   }
 
@@ -275,18 +268,14 @@ class UserApiService {
 
   Future<List<dynamic>> getFriends(int userId) async {
     try {
-      final response = await http.post(
-        Uri.parse('$apiBaseUrl/api.php'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'action': 'get_friends', 'user_id': userId}),
+      final body = await _api.postJson(
+        '$apiBaseUrl/api.php',
+        {'action': 'get_friends', 'user_id': userId},
       );
-      final body = jsonDecode(response.body);
-      if (response.statusCode == 200 && body['status'] == 'success') {
-        return List<dynamic>.from((body['data'] as List?) ?? []);
-      }
-      return [];
-    } catch (_) {
-      return [];
+      return List<dynamic>.from((body['data'] as List?) ?? []);
+    } catch (error) {
+      if (error is ApiException) rethrow;
+      throw ApiException.fromTransport(error);
     }
   }
 

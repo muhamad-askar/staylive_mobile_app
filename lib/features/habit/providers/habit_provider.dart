@@ -3,11 +3,14 @@ import 'package:intl/intl.dart';
 import 'package:staylive_mobile_app/core/services/habit_service.dart';
 import 'package:staylive_mobile_app/core/services/sharing_service.dart';
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
+import 'package:staylive_mobile_app/core/services/preferences_service.dart';
+import 'package:staylive_mobile_app/core/services/api_error.dart';
 import 'package:staylive_mobile_app/features/habit/models/habit_item.dart';
 
 class HabitProvider with ChangeNotifier {
   final SharingService _sharingService;
   final UserApiService _userApi;
+  final PreferencesService _preferences;
 
   int? _currentUserId;
   DateTime _selectedDay = DateTime.now();
@@ -17,9 +20,14 @@ class HabitProvider with ChangeNotifier {
   int _streakDays = 0;
   int _totalActiveDays = 0;
 
-  HabitProvider({SharingService? sharingService, UserApiService? userApi})
+  HabitProvider({
+    SharingService? sharingService,
+    UserApiService? userApi,
+    PreferencesService? preferences,
+  })
     : _sharingService = sharingService ?? SharingService(),
-      _userApi = userApi ?? UserApiService();
+      _userApi = userApi ?? UserApiService(),
+      _preferences = preferences ?? PreferencesService.instance;
 
   DateTime get selectedDay => _selectedDay;
   List<HabitItem> get habits => List.unmodifiable(_habits);
@@ -90,9 +98,27 @@ class HabitProvider with ChangeNotifier {
       _habits = result.habits.map(HabitItem.fromJson).toList();
       _streakDays = result.streakDays;
       _totalActiveDays = result.totalActiveDays;
+      await _preferences.setCachedHabits(
+        targetUserId,
+        formattedSelectedDate,
+        result.habits,
+      );
       return null;
     } catch (e) {
-      _errorMessage = 'Gagal memuat habit: $e';
+      final cached = _preferences.getCachedHabits(
+        targetUserId,
+        formattedSelectedDate,
+      );
+      if (cached != null) {
+        _habits = cached.map(HabitItem.fromJson).toList();
+        _errorMessage = e is ApiException
+            ? '${e.message} Data tersimpan ditampilkan.'
+            : 'Tidak dapat memperbarui data. Data tersimpan ditampilkan.';
+      } else {
+        _errorMessage = e is ApiException
+            ? e.message
+            : 'Gagal memuat habit: $e';
+      }
       return _errorMessage;
     } finally {
       _isLoading = false;

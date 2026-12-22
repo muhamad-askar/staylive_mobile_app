@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:staylive_mobile_app/core/services/preferences_service.dart';
 import 'package:staylive_mobile_app/core/services/sharing_service.dart';
+import 'package:staylive_mobile_app/core/services/api_error.dart';
 import 'package:staylive_mobile_app/features/sharing/models/sharing_models.dart';
 
 export 'models/sharing_models.dart';
@@ -161,7 +162,20 @@ class SharingGroupStore extends ChangeNotifier {
       await _persistGroups();
       return null;
     } catch (e) {
-      _errorMessage = 'Gagal memuat grup berbagi: $e';
+      final saved = _preferences.getSharingGroups();
+      if (saved != null) {
+        _groups
+          ..clear()
+          ..addAll(saved);
+        _errorMessage = e is ApiException
+            ? '${e.message} Data grup tersimpan ditampilkan.'
+            : 'Tidak dapat memperbarui grup. Data tersimpan ditampilkan.';
+      } else {
+        _errorMessage = e is ApiException
+            ? e.message
+            : 'Gagal memuat grup berbagi: $e';
+      }
+      notifyListeners();
       return _errorMessage;
     } finally {
       _isLoading = false;

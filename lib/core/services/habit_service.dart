@@ -1,10 +1,15 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
+import 'api_client.dart';
 import 'package:staylive_mobile_app/core/services/user_api_service.dart';
 
 class HabitService {
   static String get baseUrl => UserApiService.baseUrl;
+  static final ApiClient _api = const ApiClient();
+
+  static Future<Map<String, dynamic>> _post(
+    Map<String, dynamic> payload,
+  ) {
+    return _api.postJson('$baseUrl/api.php', payload);
+  }
 
   /// 1. Ambil daftar habit (personal + shared) beserta statistik streak
   static Future<
@@ -18,18 +23,12 @@ class HabitService {
     required int userId,
     required String selectedDate, // Format 'YYYY-MM-DD'
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'action': 'get_habits',
-        'user_id': userId,
-        'selected_date': selectedDate,
-      }),
-    );
-
-    final data = jsonDecode(response.body);
-    if (response.statusCode == 200 && data['status'] == 'success') {
+    final data = await _post({
+      'action': 'get_habits',
+      'user_id': userId,
+      'selected_date': selectedDate,
+    });
+    if (data['status'] == 'success') {
       final stats = data['stats'];
       final streakDays = stats is Map
           ? (stats['streak_days'] as num?)?.toInt() ?? 0
@@ -44,9 +43,12 @@ class HabitService {
         streakDays: streakDays,
         totalActiveDays: totalActiveDays,
       );
-    } else {
-      throw Exception(data['message'] ?? 'Gagal mengambil data habit.');
     }
+    return (
+      habits: const <Map<String, dynamic>>[],
+      streakDays: 0,
+      totalActiveDays: 0,
+    );
   }
 
   /// 1b. Ambil daftar habit berdasarkan tanggal terpilih
@@ -71,23 +73,17 @@ class HabitService {
     required String startDate, // Format 'YYYY-MM-DD'
     String? endDate,
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'action': 'add_habit',
-        'user_id': userId,
-        'title': title,
-        'description': description,
-        'start_time': startTime,
-        'end_time': endTime,
-        'start_date': startDate,
-        'end_date': endDate,
-      }),
-    );
-
-    final data = jsonDecode(response.body);
-    if (response.statusCode == 200 && data['status'] == 'success') {
+    final data = await _post({
+      'action': 'add_habit',
+      'user_id': userId,
+      'title': title,
+      'description': description,
+      'start_time': startTime,
+      'end_time': endTime,
+      'start_date': startDate,
+      'end_date': endDate,
+    });
+    if (data['status'] == 'success') {
       return true;
     }
     throw Exception(data['message'] ?? 'Gagal menambah habit.');
@@ -100,20 +96,14 @@ class HabitService {
     required String logDate,
     required String completedAt, // Format 'HH:mm:ss'
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'action': 'checkin_tercapai',
-        'habit_id': habitId,
-        'user_id': userId,
-        'log_date': logDate,
-        'completed_at': completedAt,
-      }),
-    );
-
-    final data = jsonDecode(response.body);
-    if (response.statusCode == 200 && data['status'] == 'success') {
+    final data = await _post({
+      'action': 'checkin_tercapai',
+      'habit_id': habitId,
+      'user_id': userId,
+      'log_date': logDate,
+      'completed_at': completedAt,
+    });
+    if (data['status'] == 'success') {
       return true;
     }
     throw Exception(data['message'] ?? 'Gagal menandai habit tercapai.');
@@ -125,19 +115,13 @@ class HabitService {
     required int userId,
     required String logDate,
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'action': 'checkin_batal',
-        'habit_id': habitId,
-        'user_id': userId,
-        'log_date': logDate,
-      }),
-    );
-
-    final data = jsonDecode(response.body);
-    if (response.statusCode == 200 && data['status'] == 'success') {
+    final data = await _post({
+      'action': 'checkin_batal',
+      'habit_id': habitId,
+      'user_id': userId,
+      'log_date': logDate,
+    });
+    if (data['status'] == 'success') {
       return true;
     }
     throw Exception(data['message'] ?? 'Gagal membatalkan check-in habit.');
@@ -149,19 +133,13 @@ class HabitService {
     required int userId,
     required String selectedDate,
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'action': 'delete_habit',
-        'habit_id': habitId,
-        'user_id': userId,
-        'selected_date': selectedDate,
-      }),
-    );
-
-    final data = jsonDecode(response.body);
-    if (response.statusCode == 200 && data['status'] == 'success') {
+    final data = await _post({
+      'action': 'delete_habit',
+      'habit_id': habitId,
+      'user_id': userId,
+      'selected_date': selectedDate,
+    });
+    if (data['status'] == 'success') {
       return true;
     }
     throw Exception(data['message'] ?? 'Gagal menghapus habit.');
@@ -178,24 +156,18 @@ class HabitService {
     String? endDate, // Format 'YYYY-MM-DD' atau null
     String? selectedDate, // Format 'YYYY-MM-DD'
   }) async {
-    final response = await http.post(
-      Uri.parse('$baseUrl/api.php'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'action': 'update_habit',
-        'habit_id': habitId,
-        'user_id': userId,
-        'title': title,
-        'description': description,
-        'start_time': startTime,
-        'end_time': endTime,
-        'end_date': endDate,
-        'selected_date': selectedDate,
-      }),
-    );
-
-    final data = jsonDecode(response.body);
-    if (response.statusCode == 200 && data['status'] == 'success') {
+    final data = await _post({
+      'action': 'update_habit',
+      'habit_id': habitId,
+      'user_id': userId,
+      'title': title,
+      'description': description,
+      'start_time': startTime,
+      'end_time': endTime,
+      'end_date': endDate,
+      'selected_date': selectedDate,
+    });
+    if (data['status'] == 'success') {
       return true;
     }
     throw Exception(data['message'] ?? 'Gagal memperbarui habit.');

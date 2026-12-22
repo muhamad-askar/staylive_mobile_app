@@ -102,6 +102,40 @@ void main() {
     });
   });
 
+  group('PreferencesService offline data cache', () {
+    test('caches and restores habits, friends, and notifications', () async {
+      await prefsService.setCachedFriends(42, [
+        {'id': 7, 'name': 'Rina'},
+      ]);
+      await prefsService.setCachedNotifications(42, [
+        {'id': 3, 'type': 'sapaan', 'is_read': false},
+      ]);
+      await prefsService.setCachedHabits(42, '2026-12-22', [
+        {
+          'id': '1',
+          'title': 'Olahraga',
+          'status': 'tercapai',
+          'is_shared': false,
+        },
+      ]);
+
+      expect(prefsService.getCachedFriends(42), [
+        {'id': 7, 'name': 'Rina'},
+      ]);
+      expect(prefsService.getCachedNotifications(42), [
+        {'id': 3, 'type': 'sapaan', 'is_read': false},
+      ]);
+      expect(prefsService.getCachedHabits(42, '2026-12-22'), [
+        {
+          'id': '1',
+          'title': 'Olahraga',
+          'status': 'tercapai',
+          'is_shared': false,
+        },
+      ]);
+    });
+  });
+
   group('SharingGroupStore persistence', () {
     test('persists created groups, invited members, and added habits', () async {
       final store = SharingGroupStore.forTest(prefsService);
